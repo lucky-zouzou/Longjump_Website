@@ -16,7 +16,8 @@
     "db:generate": "drizzle-kit generate",
     "test:admin-sync": "node --test scripts/check-admin-sync.mjs",
     "test:operations": "node scripts/check-operations.mjs",
-    "test:operations:http": "node scripts/check-operations-http.mjs"
+    "test:operations:http": "node scripts/check-operations-http.mjs",
+    "test:followups": "node --test scripts/check-followups.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",

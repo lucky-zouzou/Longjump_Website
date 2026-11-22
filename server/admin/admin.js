@@ -8,6 +8,7 @@ import {
   languageSelector,
 } from './i18n.js';
 import { captureDrafts, restoreDrafts } from './drafts.js';
+import { noteImageMarkup, renderNoteImages, chooseNoteImages, removeNoteImage, noteImagePayload, resetNoteImages } from './followup-images.js';
 let roles, kinds, statuses, contentStates, labels, tabs, feedbackStates;
 function refreshLabels() {
   roles = {
@@ -303,9 +304,9 @@ async function leads() {
     heading(
       t('每一次询盘，都有下一步。'),
       t('统一记录网站、WhatsApp、邮件、电话与展会线索。'),
-      button(t('＋ 录入询盘'), 'new-lead', '', true),
+      button(t('导出当前筛选结果'), 'export-leads') + button(t('＋ 录入询盘'), 'new-lead', '', true),
     ) +
-    `${sync?`<div class="notice">${t('Admin 自动同步')} · ${sync.configured?t('已配置'):t('待配置')} · ${t('已送达')} ${sync.delivered||0} / ${sync.total||0} · ${t('待同步')} ${sync.pending||0} · ${t('自动重试')} ${sync.retrying||0}${sync.configured?'':` · ${t('请管理员完成服务器同步配置，询盘已保留在队列中。')}`}</div>`:''}<section class="panel leads-panel"><form id="lead-filter" class="toolbar"><input name="q" value="${e(state.q)}" placeholder="${t('搜索联系人、公司或询盘编号')}" aria-label="${t('搜索询盘')}"><select name="status" aria-label="${t('询盘状态')}">${options({ '': t('全部状态'), ...statuses }, state.status)}</select><select name="scope" aria-label="${t('归属')}">${options(manager() ? { '': t('全部询盘'), mine: t('我负责的'), pool: t('公共池') } : { '': t('我负责的') }, state.scope)}</select><button class="btn">${t('筛选')}</button>${button('↻', 'refresh')}</form>${table(
+    `${sync?`<div class="notice">${t('Admin 自动同步')} · ${sync.configured?t('已配置'):t('待配置')} · ${t('已送达')} ${sync.delivered||0} / ${sync.total||0} · ${t('待同步')} ${sync.pending||0} · ${t('自动重试')} ${sync.retrying||0}${sync.configured?'':` · ${t('请管理员完成服务器同步配置，询盘已保留在队列中。')}`}</div>`:''}<section class="panel leads-panel"><form id="lead-filter" class="toolbar"><input name="q" value="${e(state.q)}" placeholder="${t('搜索联系人、公司或询盘编号')}" aria-label="${t('搜索询盘')}"><select name="status" aria-label="${t('询盘状态')}">${options({ '': t('全部状态'), ...statuses }, state.status)}</select><select name="scope" aria-label="${t('归属')}">${options(manager() ? { '': t('全部询盘'), mine: t('我负责的'), pool: t('公共池') } : { '': t('我负责的') }, state.scope)}</select><button class="btn">${t('筛选')}</button>${button('↻', 'refresh')}</form><p class="subtitle export-hint">${t('导出包含全部匹配询盘的资料、跟进文字与图片，可打印或存为 PDF。')}</p>${table(
       [
         t('客户 / 编号'),
         t('采购需求'),
@@ -644,12 +645,24 @@ async function render(quiet = false) {
     lockLanguage(-1);
   }
 }
+function renderNotes() {
+  return state.notes.length ? state.notes.map(n => `<article class="note"><small>${e(n.name || n.actor)} · ${e(labels[n.channel] || n.channel)} · ${e(date(n.created_at))}</small><p class="note-text">${e(n.message || t('图片反馈'))}</p><div class="note-images">${(n.images || []).map(image => `<figure><a href="${e(image.url)}" data-preview-src="${e(image.url)}" data-preview-name="${e(image.filename)}" aria-label="${t('查看大图')}: ${e(image.filename)}"><img src="${e(image.url)}" alt="${e(image.filename)}" loading="lazy"></a><figcaption>${e(image.filename)}</figcaption></figure>`).join('')}</div></article>`).join('') : empty(t('暂无沟通记录'));
+}
+function moreNotesButton() {
+  return state.notesHasMore ? button(t('加载更早的跟进记录'), 'more-notes') : '';
+}
+function exportReport(id = '') {
+  const params = new URLSearchParams(id ? { id, lang:getLanguage() } : { status:state.status, scope:state.scope, q:state.q, lang:getLanguage() });
+  // Open synchronously from the click. The protected endpoint rechecks permissions.
+  window.open(`/api/ops/leads/report?${params}`, '_blank', 'noopener');
+}
 async function openLead(id) {
   state.reopenDialog = () => openLead(id);
   const l = state.leads.find((l) => l.id === id);
   state.editing = l;
-  const { notes } = await api(`notes?id=${encodeURIComponent(id)}`),
-    d = l.details;
+  if (!state.translating) { resetNoteImages(); state.noteRequest = null; }
+  const history = await api(`notes?id=${encodeURIComponent(id)}`), d = l.details;
+  state.notes = history.notes; state.notesTotal = history.total; state.notesHasMore = history.hasMore;
   const message = `Halo ${d.name}, kami dari LOONG JUMP menindaklanjuti permintaan ${l.id}.`;
   const href =
     d.contactType === 'Email'
@@ -667,8 +680,9 @@ ${e(
   Object.entries(d.customFields || {})
     .map(([k, v]) => `${k}：${v}`)
     .join('\n'),
-)}</div><div class="actions"><a class="btn" href="${e(href)}" target="_blank" rel="noreferrer">${t('打开 ')}${e(d.contactType)}${t(' 回复 ↗')}</a></div><p class="subtitle">${t('打开回复草稿后，由你在邮件或 WhatsApp 中确认发送。')}</p>${form('lead', `<div class="form-grid">${select(t('跟进状态'), 'status', statuses, l.status)}${manager() ? select(t('分配负责人'), 'assignee', assignees(), l.assignee || '') : ''}</div>${textarea(t('内部摘要'), 'note', l.sales_note)}`)}<hr><h3>${t('沟通记录')}</h3>${notes.length ? notes.map((n) => `<div class="note"><small>${e(n.name || n.actor)} · ${e(labels[n.channel])} · ${e(date(n.created_at))}</small>${e(n.message)}</div>`).join('') : empty(t('暂无沟通记录'))}<form data-form="note">${select(t('沟通渠道'), 'channel', { internal: t('内部备注'), email: t('邮件'), whatsapp: 'WhatsApp', phone: t('电话') })}${textarea(t('记录沟通内容（保存记录，不发送消息）'), 'message')}<p class="form-error" role="alert"></p><button class="btn primary">${t('保存沟通记录')}</button></form>`,
+)}</div><div class="actions"><a class="btn" href="${e(href)}" target="_blank" rel="noreferrer">${t('打开 ')}${e(d.contactType)}${t(' 回复 ↗')}</a>${button(t('导出本客户'), 'export-lead', l.id)}</div><p class="subtitle">${t('打开回复草稿后，由你在邮件或 WhatsApp 中确认发送。')}</p>${form('lead', `<div class="form-grid">${select(t('跟进状态'), 'status', statuses, l.status)}${manager() ? select(t('分配负责人'), 'assignee', assignees(), l.assignee || '') : ''}</div>${textarea(t('内部摘要'), 'note', l.sales_note)}`)}<hr><h3>${t('沟通记录')} · ${state.notesTotal}</h3><div id="note-history">${renderNotes()}</div><div id="note-history-more">${moreNotesButton()}</div><form data-form="note">${select(t('沟通渠道'), 'channel', { internal: t('内部备注'), email: t('邮件'), whatsapp: 'WhatsApp', phone: t('电话') })}${textarea(t('记录沟通内容（保存记录，不发送消息）'), 'message')}${noteImageMarkup()}<p class="form-error" role="alert"></p><button type="submit" class="btn primary">${t('保存沟通记录')}</button></form>`,
   );
+  renderNoteImages();
 }
 function openContent(id) {
   state.reopenDialog = () => openContent(id);
@@ -759,6 +773,8 @@ function parseCsv(text) {
   return rows;
 }
 document.addEventListener('click', async (event) => {
+  const preview = event.target.closest('[data-preview-src]');
+  if (preview) { event.preventDefault(); $('#image-preview-picture').src = preview.dataset.previewSrc; $('#image-preview-picture').alt = preview.dataset.previewName; $('#image-preview-title').textContent = preview.dataset.previewName; $('#image-preview').showModal(); return; }
   const b = event.target.closest('[data-action]');
   if (!b) return;
   const action = b.dataset.action,
@@ -767,6 +783,19 @@ document.addEventListener('click', async (event) => {
   try {
     if (action === 'promotion' || action === 'new-promotion') openPromotion(id);
     if (action === 'feedback') openFeedback(id);
+    if (action === 'export-leads') exportReport();
+    if (action === 'export-lead') exportReport(id);
+    if (action === 'remove-note-image') removeNoteImage(id);
+    if (action === 'more-notes') {
+      b.disabled = true;
+      try {
+        const history = await api(`notes?id=${encodeURIComponent(state.editing.id)}&offset=${state.notes.length}`);
+        const known = new Set(state.notes.map(n => n.id));
+        state.notes.push(...history.notes.filter(n => !known.has(n.id)));
+        state.notesHasMore = history.hasMore;
+        $('#note-history').innerHTML = renderNotes(); $('#note-history-more').innerHTML = moreNotesButton();
+      } finally { b.disabled = false; }
+    }
     if (action === 'refresh') await render();
     if (action === 'close') $('#editor').close();
     if (action === 'lead') await openLead(id);
@@ -788,6 +817,16 @@ document.addEventListener('change', async (event) => {
   const target = event.target;
   if (target.matches('[data-language-switch]')) {
     await switchLanguage(target.value);
+    return;
+  }
+  if (target.id === 'note-images') {
+    const form = target.closest('form'), buttons = [...form.querySelectorAll('button')];
+    lockLanguage(1); buttons.forEach(b => b.disabled = true); target.disabled = true;
+    form.querySelector('.form-error').textContent = '';
+    $('#note-image-status').textContent = t('正在处理图片…');
+    try { await chooseNoteImages(target.files); }
+    catch (error) { form.querySelector('.form-error').textContent = translateError(error.message); renderNoteImages(); }
+    finally { target.value = ''; target.disabled = false; buttons.forEach(b => b.disabled = false); lockLanguage(-1); }
     return;
   }
   if (target.id === 'feedback-state') {
@@ -848,7 +887,7 @@ document.addEventListener('submit', async (event) => {
   }
   if (!f.dataset.form) return;
   event.preventDefault();
-  const b = f.querySelector('button[type=submit],button:last-child'),
+  const b = f.querySelector('button[type=submit]') || f.querySelector('button:last-child'),
     d = Object.fromEntries(new FormData(f)),
     action = f.dataset.form;
   lockLanguage(1);
@@ -879,9 +918,15 @@ document.addEventListener('submit', async (event) => {
       });
     if (action === 'new-lead') await api('leads', 'POST', d);
     if (action === 'note') {
-      await api('notes', 'POST', { ...d, id: state.editing.id });
-      await openLead(state.editing.id);
+      const leadDraft = captureDrafts($('#dialog-body form[data-form=lead]'));
+      const payload = { ...d, id: state.editing.id, images: noteImagePayload() };
+      const fingerprint = JSON.stringify(payload);
+      if (state.noteRequest?.fingerprint !== fingerprint) state.noteRequest = { fingerprint, key:crypto.randomUUID() };
+      await api('notes', 'POST', { ...payload, requestKey:state.noteRequest.key });
+      resetNoteImages(); renderNoteImages(); f.elements.message.value = ''; state.noteRequest = null;
       toast(t('沟通记录已保存'));
+      await openLead(state.editing.id);
+      restoreDrafts($('#dialog-body form[data-form=lead]'), leadDraft, translateError);
       return;
     }
     if (action === 'member')
@@ -986,6 +1031,9 @@ document.addEventListener('submit', async (event) => {
   }
 });
 $('#close-dialog').addEventListener('click', () => $('#editor').close());
+$('#editor').addEventListener('close', () => { resetNoteImages(); state.noteRequest = null; });
+$('#close-image-preview').addEventListener('click', () => $('#image-preview').close());
+$('#image-preview').addEventListener('close', () => { $('#image-preview-picture').removeAttribute('src'); });
 window.addEventListener('hashchange', () => {
   state.offset = 0;
   void render();

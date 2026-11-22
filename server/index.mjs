@@ -267,6 +267,7 @@ const server = http.createServer(async (req, res) => {
       '/manage/app.js': ['admin.js', 'text/javascript'],
       '/manage/i18n.js': ['i18n.js', 'text/javascript'],
       '/manage/translations.js': ['translations.js', 'text/javascript'],
+      '/manage/followup-images.js': ['followup-images.js', 'text/javascript'],
       '/manage/drafts.js': ['drafts.js', 'text/javascript'],
       '/manage/login.js': ['login.js', 'text/javascript'],
       '/manage/style.css': ['admin.css', 'text/css'],
@@ -376,7 +377,7 @@ const server = http.createServer(async (req, res) => {
       res.setHeader('X-Robots-Tag', 'noindex');
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https:; media-src 'self' https:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'",
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; media-src 'self' https:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'",
       );
       res.end(readFileSync(resolve('server/admin/index.html')));
       return;

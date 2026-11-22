@@ -1,3 +1,4 @@
+import { handleFollowups, leadFilter } from './followups.mjs';
 import {syncStatus} from './admin-inquiry-sync.mjs';
 import { handleEngagement } from './engagement.mjs';
 import { randomUUID, createHash } from 'node:crypto';
@@ -254,7 +255,7 @@ export async function handleOperations(request, context) {
         const { value, done } = await reader.read();
         if (done) break;
         size += value.length;
-        if (size > (path === '/api/ops/upload' ? 18 * 1024 * 1024 : 128000)) {
+        if (size > (['/api/ops/upload', '/api/ops/notes'].includes(path) ? 18 * 1024 * 1024 : 128000)) {
           await reader.cancel();
           fail(413, '内容过大');
         }
@@ -508,29 +509,9 @@ export async function handleOperations(request, context) {
       return json(syncStatus(db,context.adminSyncConfig));
     }
     if (path === '/api/ops/leads' && method === 'GET') {
-      if (!managers(user) && user.role !== 'sales')
-        fail(403, '当前角色不能查看询盘');
-      const status = url.searchParams.get('status'),
-        scope = url.searchParams.get('scope');
       const offset = Number(url.searchParams.get('offset') || 0);
       if (!Number.isSafeInteger(offset) || offset < 0) fail(400, '页码无效');
-      const where = [],
-        args = [];
-      if (!managers(user) || scope === 'mine') {
-        where.push('assignee=?');
-        args.push(user.id);
-      }
-      if (scope === 'pool' && managers(user)) where.push('assignee IS NULL');
-      if (status) {
-        where.push('status=?');
-        args.push(choice(status, states));
-      }
-      const q = str(url.searchParams.get('q') || '', 100);
-      if (q) {
-        where.push('(id LIKE ? OR payload LIKE ?)');
-        args.push(`%${q}%`, `%${q}%`);
-      }
-      const clause = where.length ? ` WHERE ${where.join(' AND ')}` : '';
+      const { clause, args } = leadFilter(user, url.searchParams);
       const leads = db
         .prepare(
           `SELECT * FROM inquiries${clause} ORDER BY created_at DESC,id DESC LIMIT 51 OFFSET ?`,
@@ -631,42 +612,8 @@ export async function handleOperations(request, context) {
       });
       return json({ saved: true, id }, 201);
     }
-    if (path === '/api/ops/notes') {
-      const id = str(
-        method === 'GET' ? url.searchParams.get('id') : data.id,
-        80,
-        true,
-      );
-      canLead(db, user, id);
-      if (method === 'GET')
-        return json({
-          notes: db
-            .prepare(
-              'SELECT n.*,a.name FROM ops_notes n LEFT JOIN local_accounts a ON a.user_id=n.actor WHERE inquiry_id=? ORDER BY created_at DESC LIMIT 100',
-            )
-            .all(id),
-        });
-      if (method !== 'POST') fail(405, 'Method not allowed');
-      const message = str(data.message, 4000, true),
-        channel = choice(data.channel, [
-          'internal',
-          'email',
-          'whatsapp',
-          'phone',
-        ]);
-      transaction(db, () => {
-        db.prepare('INSERT INTO ops_notes VALUES (?,?,?,?,?,?)').run(
-          randomUUID(),
-          id,
-          user.id,
-          channel,
-          message,
-          now(),
-        );
-        audit(db, user, 'inquiry.followup', id);
-      });
-      return json({ saved: true });
-    }
+    const followup = handleFollowups({ db, user, url, method, data, canLead, transaction, audit });
+    if (followup) return followup;
     if (path === '/api/ops/content' && method === 'GET') {
       if (!managers(user) && user.role !== 'editor') fail(403, '需要运营权限');
       return json({

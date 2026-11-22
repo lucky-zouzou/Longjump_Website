@@ -30,6 +30,7 @@ jobs:
       - run: node scripts/check-inquiries.mjs
       - run: node --test scripts/check-admin-sync.mjs
       - run: node scripts/check-operations.mjs
+      - run: node --test scripts/check-followups.mjs
       - run: node scripts/check-admin-i18n.mjs
       - run: node scripts/check-engagement.mjs
       - run: pnpm build:server

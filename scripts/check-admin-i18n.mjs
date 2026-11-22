@@ -10,7 +10,7 @@ import {
   translateError,
 } from '../server/admin/i18n.js';
 const keys = new Set();
-for (const file of ['server/admin/admin.js', 'server/admin/i18n.js']) {
+for (const file of ['server/admin/admin.js', 'server/admin/i18n.js', 'server/admin/followup-images.js', 'server/lead-report.mjs']) {
   const source = ts.createSourceFile(
     file,
     readFileSync(file, 'utf8'),
@@ -52,7 +52,7 @@ for (const [key, value] of Object.entries(indonesian)) {
   );
 }
 // Every literal validation error from the existing operations handlers has a translation.
-for (const file of ['server/operations.mjs', 'server/engagement.mjs']) {
+for (const file of ['server/operations.mjs', 'server/engagement.mjs', 'server/followups.mjs']) {
   const source = ts.createSourceFile(
     file,
     readFileSync(file, 'utf8'),
