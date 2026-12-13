@@ -1,0 +1,1418 @@
+/* Factory store, with the same navigation anchors as our ad links. */
+html:has(.showroom) {
+  --header-offset: 84px;
+  scroll-padding-top: var(--header-offset);
+}
+.showroom {
+  --primary: #104c39;
+  --brand: #104c39;
+  --deep-brand: #102f26;
+  --foreground: #182f27;
+  --muted-foreground: #53645c;
+  --border: #dedfd8;
+  --secondary: #f1f3ed;
+  --paper: #fffef9;
+  --gutter: max(5.6vw, calc((100vw - 1540px) / 2));
+  --display: Georgia, 'Times New Roman', serif;
+  background: var(--paper);
+  color: var(--foreground);
+}
+.showroom section[id] {
+  scroll-margin-top: 0;
+}
+.showroom .section-wrap,
+.showroom .footer,
+.atelier-inner {
+  padding-inline: var(--gutter);
+}
+.atelier-inner {
+  width: 100%;
+  margin: auto;
+}
+.atelier-header {
+  position: sticky;
+  top: 0;
+  z-index: 46;
+  background: var(--paper);
+  border-bottom: 1px solid #193a2917;
+}
+.atelier-header .atelier-inner {
+  height: 82px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 30px;
+}
+.atelier-brand {
+  display: flex;
+  align-items: center;
+  margin-left: -19px;
+}
+.atelier-brand .brand-logo-image {
+  width: 139px;
+  mix-blend-mode: multiply;
+}
+.atelier-menu {
+  display: none;
+}
+.atelier-nav {
+  display: flex;
+  gap: clamp(22px, 2.65vw, 56px);
+  align-items: center;
+}
+.atelier-nav a {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1f352c;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.atelier-nav a::after,
+.atelier-actions a::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  height: 1px;
+  background: currentColor;
+  left: 0;
+  right: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s;
+}
+.atelier-nav a:hover::after,
+.atelier-nav a:focus-visible::after,
+.atelier-actions a:hover::after {
+  transform: scaleX(1);
+}
+.atelier-contact,
+.atelier-primary,
+.atelier-actions a,
+.atelier-consult,
+.atelier-more button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.atelier-contact {
+  border: 1px solid #396052;
+  color: var(--primary);
+  background: transparent;
+  padding: 11px 19px;
+  border-radius: 5px;
+  gap: 9px;
+}
+.atelier-contact svg,
+.atelier-services svg {
+  stroke-width: 1.5;
+}
+.atelier-contact:hover,
+.atelier-more button:hover {
+  background: #e9efe8;
+}
+.atelier-hero {
+  --pine: #0c231d;
+  --champagne: #eed19c;
+  position: relative;
+  isolation: isolate;
+  background: var(--pine);
+  color: #fffaf0;
+  display: flex;
+  align-items: center;
+  min-height: max(420px, min(40vw, 860px));
+}
+.atelier-scene,
+.atelier-scene picture,
+.atelier-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.atelier-scene {
+  z-index: -1;
+}
+.atelier-scene img {
+  object-fit: cover;
+  object-position: 30% 38%;
+}
+.atelier-scene picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      #061d18ee,
+      #071c17ce 23%,
+      #081c16a1 34%,
+      transparent 49%
+    ),
+    linear-gradient(0deg, #0b110e70, transparent 17%);
+}
+.atelier-scene figcaption {
+  position: absolute;
+  bottom: 16px;
+  right: 2vw;
+  color: #fff9ef;
+  font-size: 11px;
+  letter-spacing: 0.045em;
+  text-shadow: 0 1px 4px #000;
+}
+.atelier-copy {
+  width: 43%;
+  padding: clamp(30px, 3vw, 68px) 0;
+}
+.atelier-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: clamp(11px, 0.86vw, 15px);
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.19em;
+  line-height: 1.6;
+  color: #5b513b;
+  margin: 0;
+}
+.atelier-label::before {
+  content: '';
+  width: 38px;
+  height: 1px;
+  background: #997443;
+  flex: none;
+}
+.atelier-copy h1,
+.atelier-catalog h2,
+.showroom :is(.wholesale, .oem, .factory-section, .about) h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: -0.043em;
+  line-height: 1.06;
+  text-transform: none;
+}
+.atelier-copy .atelier-label {
+  color: var(--champagne);
+  letter-spacing: 0.16em;
+}
+.atelier-copy .atelier-label::before {
+  background: currentColor;
+}
+.atelier-copy h1 {
+  color: inherit;
+  font-size: clamp(50px, 5.05vw, 86px);
+  line-height: 1.01;
+  margin: 1.3vw 0;
+}
+.atelier-copy h1 em {
+  color: var(--champagne);
+  font-style: italic;
+}
+.atelier-intro {
+  font-size: clamp(16px, 1.18vw, 21px);
+  max-width: 25.3em;
+  color: #f6f4eb;
+  line-height: 1.56;
+  text-wrap: balance;
+}
+.atelier-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(22px, 2.3vw, 46px);
+  margin-top: 1.85vw;
+}
+.atelier-primary {
+  border: 0;
+  background: #f2d6a4;
+  color: #122921;
+  padding: 16px 24px;
+  min-height: 53px;
+  border-radius: 4px;
+  gap: 21px;
+  font-weight: 600;
+}
+.atelier-actions a,
+.atelier-consult {
+  position: relative;
+  gap: 10px;
+  font-weight: 600;
+}
+.atelier-consult {
+  color: var(--deep-brand);
+}
+.atelier-proof {
+  display: flex;
+  width: min(100%, 35vw, 604px);
+  gap: 2vw;
+  padding-top: clamp(16px, 1.52vw, 28px);
+  margin-top: clamp(22px, 2.3vw, 46px);
+  border-top: 1px solid #f6ecce4a;
+  color: #efece2;
+  font-size: clamp(12px, 0.94vw, 16px);
+  line-height: 1.38;
+}
+.atelier-proof > span {
+  display: block;
+}
+.atelier-proof strong {
+  display: block;
+  font-family: var(--display);
+  font-size: clamp(30px, 2.58vw, 48px);
+  font-weight: 400;
+  letter-spacing: -0.027em;
+  line-height: 1;
+  margin-bottom: 7px;
+  color: var(--champagne);
+  white-space: nowrap;
+}
+.atelier-proof small {
+  font-size: 0.56em;
+  letter-spacing: 0;
+}
+.atelier-proof:hover {
+  border-color: var(--champagne);
+}
+.atelier-proof:hover strong {
+  color: white;
+}
+.atelier-primary svg,
+.atelier-actions a svg {
+  transition: transform 0.2s;
+}
+.atelier-actions a:hover svg {
+  transform: translateY(3px);
+}
+.atelier-primary:hover {
+  background: #fff2d9;
+}
+.atelier-primary:hover svg {
+  transform: translateX(3px);
+}
+.atelier-services {
+  border-bottom: 1px solid var(--border);
+  background: #fbf9f3;
+}
+.atelier-services .atelier-inner {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding-block: clamp(26px, 2.5vw, 48px);
+}
+.atelier-services button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: 0;
+  gap: clamp(10px, 1.15vw, 24px);
+  padding: 0 0.8vw 0 2.15vw;
+  color: inherit;
+  min-height: 50px;
+}
+.atelier-services button ~ button {
+  border-left: 1px solid #d6d8cd;
+}
+.atelier-services button:first-of-type {
+  padding-left: 0;
+}
+.atelier-services button:last-of-type {
+  padding-right: 0;
+}
+.atelier-services svg {
+  flex: none;
+  width: clamp(28px, 2.5vw, 46px);
+  height: auto;
+  stroke-width: 1.35;
+  color: var(--primary);
+}
+.atelier-services strong,
+.atelier-services small {
+  display: block;
+  line-height: 1.4;
+}
+.atelier-services strong {
+  font-weight: 600;
+  color: var(--deep-brand);
+  font-size: clamp(14px, 1.16vw, 20px);
+}
+.atelier-services small {
+  color: var(--muted-foreground);
+  margin-top: 4px;
+  font-size: clamp(12px, 0.96vw, 16px);
+}
+.atelier-services button:hover strong,
+.atelier-consult:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.atelier-screening[data-slot='dialog-content'] {
+  width: min(94vw, 840px, max(480px, 130dvh));
+  max-width: none;
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 0;
+  background: #fffdf8;
+  gap: 0;
+  border-radius: 8px;
+  color: #17382c;
+}
+.atelier-screening [data-slot='dialog-title'] {
+  margin: 0;
+  padding: 19px 54px 19px 22px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+.atelier-screening video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: 57dvh;
+  background: #09221d;
+  object-fit: contain;
+}
+.atelier-scenes {
+  padding: 0;
+  border: 0;
+  margin: 0 5%;
+  border-bottom: 1px solid #daddd4;
+  display: flex;
+  gap: clamp(12px, 4vw, 38px);
+}
+.atelier-scenes button {
+  color: #53645c;
+  font-size: clamp(12px, 3.35vw, 15px);
+  padding: 15px 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  min-height: 44px;
+}
+.atelier-scenes [aria-pressed='true'] {
+  font-weight: 600;
+  color: #104c39;
+  border-bottom-color: currentColor;
+}
+.atelier-screening [data-slot='dialog-description'] {
+  margin: 16px 5%;
+  font-size: 13px;
+  color: #53645c;
+  line-height: 1.55;
+}
+.atelier-screening .atelier-request {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: 0;
+  border-radius: 4px;
+  padding: 12px 18px;
+  min-height: 46px;
+  background: #104c39;
+  color: white;
+  font-weight: 600;
+  margin: 0 5% 22px;
+}
+.showroom .collection {
+  padding-block: clamp(52px, 5vw, 94px);
+  background: var(--paper);
+}
+.atelier-catalog {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 18px;
+}
+.atelier-catalog h2 {
+  font-size: clamp(34px, 3.45vw, 66px);
+  margin: 12px 0 0;
+}
+.atelier-consult {
+  background: none;
+  padding: 0;
+  min-height: 40px;
+  border: 0;
+  color: var(--primary);
+  border-bottom: 1px solid;
+}
+.atelier-tools {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  margin: 30px 0 12px;
+}
+.atelier-tools label,
+.atelier-tools select {
+  color: var(--foreground);
+  border: 1px solid #ced1c7;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  background: transparent;
+  min-width: 0;
+  gap: 10px;
+  min-height: 46px;
+  font-size: 15px;
+}
+.atelier-tools label {
+  flex: 1;
+}
+.atelier-tools input {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  min-height: 44px;
+  outline: none;
+}
+.atelier-tools label:focus-within {
+  outline: 2px solid var(--brand);
+}
+.atelier-tools input::placeholder {
+  color: #626c66;
+}
+.atelier-tools select {
+  max-width: 42%;
+  cursor: pointer;
+}
+.showroom .collection-toolbar {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 24px;
+  padding: 0;
+}
+.showroom .collection-filters {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  gap: clamp(18px, 2.1vw, 40px);
+  scrollbar-width: thin;
+  flex-wrap: nowrap;
+  padding: 0;
+}
+.showroom .collection-filters button {
+  background: none;
+  color: #5a675e;
+  font-size: 14px;
+  font-weight: 400;
+  flex: none;
+  min-height: 48px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0 0 2px;
+}
+.showroom .collection-filters button[aria-pressed='true'],
+.showroom .collection-filters button:hover {
+  background: transparent;
+  color: var(--brand);
+  border-color: currentColor;
+}
+.showroom .collection-filters button[aria-pressed='true'] {
+  font-weight: bold;
+}
+.showroom .collection-filters button:focus-visible {
+  outline-offset: -3px;
+}
+.showroom .catalog-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px 22px;
+}
+.showroom .product-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.showroom .product-image {
+  aspect-ratio: 1;
+  border: none;
+  background: #f9f8f5;
+  border-radius: 4px;
+}
+.showroom .product-image img {
+  mix-blend-mode: normal;
+}
+.showroom .product-quick {
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  bottom: 10px;
+  right: 10px;
+}
+.showroom .product-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin: 16px 0 0;
+  letter-spacing: 0.035em;
+}
+.showroom .product-meta span,
+.showroom .product-meta span:last-child {
+  background: none;
+  font-size: 12px;
+  padding: 0;
+  line-height: 1.4;
+  color: #53645c;
+}
+.showroom .product-card h3 {
+  margin: 6px 0 14px;
+  flex: 1;
+  font-size: clamp(16px, 1.22vw, 22px);
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--deep-brand);
+}
+.showroom .product-card-actions {
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+}
+.showroom .product-card-actions button {
+  border: 1px solid #b8c6bc;
+  min-height: 44px;
+  font-size: 14px;
+  padding: 6px 4px;
+  color: var(--primary);
+  background: transparent;
+  border-radius: 4px;
+  line-height: 1.3;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+  letter-spacing: 0;
+}
+.showroom .product-card-actions button:hover,
+.showroom .product-card-actions button[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+.atelier-more {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 36px auto 18px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.atelier-more button {
+  padding: 12px 24px;
+  border-radius: 4px;
+  border: 1px solid #93ac9f;
+  background: none;
+  color: var(--brand);
+}
+.showroom .selection-summary {
+  background: var(--secondary);
+  border: 0;
+  border-radius: 4px;
+}
+.showroom .atelier-film {
+  isolation: isolate;
+  position: relative;
+  aspect-ratio: 16/10;
+  align-self: center;
+}
+.atelier-film .hero-visual {
+  z-index: 0;
+  position: absolute;
+  inset: 0;
+}
+.atelier-film .hero-visual img {
+  height: 100%;
+  object-fit: cover;
+}
+.showroom .wholesale-contact-dock {
+  padding: 0;
+  border: 0;
+  bottom: 20px;
+  right: 22px;
+  box-shadow: none;
+  background: transparent;
+}
+.showroom .wholesale-contact-dock .dock-inquiry,
+.showroom .wholesale-contact-dock .dock-help {
+  display: none;
+}
+.showroom .wholesale-contact-dock .chat-launch {
+  border: 1px solid #d0d6cb;
+  background: var(--paper);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 26px;
+  box-shadow: 0 3px 12px #172f2310;
+  font-size: 14px;
+  padding: 10px 18px;
+}
+.showroom .wholesale-contact-dock .chat-launch:hover {
+  background: var(--secondary);
+}
+body:has(.showroom) .analytics-consent {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: min(740px, calc(100vw - 170px));
+  background: var(--paper, #fffef9);
+  border-radius: 6px;
+  padding: 14px 18px;
+  box-shadow: 0 2px 18px #263c2912;
+  bottom: 16px;
+}
+body:has(.showroom) .analytics-consent p {
+  margin: 0;
+  line-height: 1.55;
+}
+body:has(.showroom) .analytics-consent a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+body:has(.showroom) .analytics-consent div {
+  flex-shrink: 0;
+}
+body:has(.showroom) .analytics-consent button {
+  min-height: 40px;
+}
+body:has(.showroom) .analytics-preference {
+  padding-bottom: 16px;
+}
+body:has(
+    .showroom :is(.chat-panel, [role='dialog']),
+    .inquiry-dialog,
+    .atelier-screening,
+    .product-dialog,
+    .mobile-sheet
+  )
+  .analytics-consent {
+  display: none;
+}
+.wholesale-inquiry .lead-fulfillment {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.lead-fulfillment legend {
+  font-size: 14px;
+  color: var(--foreground);
+  margin-bottom: 7px;
+}
+.lead-fulfillment legend span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.lead-fulfillment > div {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 8px;
+}
+.lead-fulfillment button {
+  min-height: 42px;
+  background: transparent;
+  color: #345348;
+  font-size: 13px;
+  border-radius: 4px;
+  border: 1px solid #bccac1;
+  line-height: 1.3;
+  padding: 6px;
+}
+.lead-fulfillment button[aria-pressed='true'] {
+  background: #edf3ee;
+  color: #104c39;
+  border: 1px solid #104c39;
+  box-shadow: inset 0 0 0 1px #104c39;
+  font-weight: bold;
+}
+.wholesale-inquiry .inquiry-details {
+  gap: 13px;
+}
+.wholesale-inquiry .inquiry-review {
+  background: #f3f5ef;
+}
+.wholesale-inquiry .inquiry-topic label {
+  border-radius: 4px;
+}
+.wholesale-inquiry .inquiry-note textarea {
+  width: 100%;
+  min-height: 74px;
+}
+.wholesale-inquiry .inquiry-description {
+  max-width: unset;
+}
+.wholesale-inquiry .inquiry-consent input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: #104c39;
+}
+.wholesale-inquiry .inquiry-submit {
+  border-radius: 4px;
+}
+
+@media (min-width: 1800px) {
+  .atelier-hero .atelier-inner {
+    padding-inline: min(7.5vw, var(--gutter));
+  }
+  .atelier-copy h1 {
+    margin-block: 24px;
+  }
+  .atelier-actions {
+    margin-top: 30px;
+  }
+  .atelier-proof {
+    gap: 38px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .atelier-scene picture::after {
+    background:
+      linear-gradient(
+        90deg,
+        #061d18ee,
+        #071c17ce 28%,
+        #081c16ae 39%,
+        transparent 53%
+      ),
+      linear-gradient(0deg, #0b110e70, transparent 17%);
+  }
+}
+@media (max-width: 1100px) {
+  .showroom {
+    --gutter: 4vw;
+  }
+  .atelier-header .atelier-inner {
+    gap: 16px;
+  }
+  .atelier-contact {
+    padding: 9px 14px;
+  }
+  .atelier-nav {
+    gap: 20px;
+  }
+  .atelier-services button {
+    padding-inline: 1.45vw;
+  }
+  .atelier-services button:last-of-type {
+    padding-right: 0;
+  }
+  .atelier-services strong {
+    font-size: 13px;
+  }
+  .atelier-services small {
+    font-size: 11.5px;
+  }
+  .atelier-services svg {
+    width: 26px;
+  }
+  .atelier-actions {
+    gap: 18px;
+  }
+  .atelier-primary {
+    padding: 13px 17px;
+    min-height: 48px;
+    gap: 10px;
+  }
+  .atelier-copy h1 {
+    font-size: 5.16vw;
+  }
+  .atelier-proof {
+    width: 100%;
+    gap: 1.5vw;
+  }
+  .atelier-intro {
+    font-size: 15px;
+  }
+  .showroom .catalog-photo-grid {
+    gap: 32px 16px;
+  }
+}
+@media (max-width: 1023px) {
+  html:has(.showroom) {
+    --header-offset: 70px;
+  }
+  .atelier-header .atelier-inner {
+    height: 68px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0;
+  }
+  .atelier-nav {
+    display: none;
+  }
+  .atelier-menu {
+    display: grid;
+    place-items: center;
+    justify-self: start;
+    margin-left: -9px;
+    border: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
+  .atelier-brand {
+    margin: 0;
+  }
+  .atelier-brand .brand-logo-image {
+    width: 116px;
+  }
+  .atelier-contact {
+    justify-self: end;
+  }
+  .atelier-services .atelier-inner {
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: 20px;
+  }
+  .atelier-services .atelier-inner button:nth-of-type(3) {
+    border: none;
+    padding-left: 0;
+  }
+  .atelier-services button {
+    padding-inline: 4vw;
+    gap: 16px;
+  }
+  .atelier-services strong {
+    font-size: 15px;
+  }
+  .atelier-services small {
+    font-size: 13px;
+  }
+  .atelier-services svg {
+    width: 32px;
+  }
+  .atelier-copy .atelier-label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    gap: 10px;
+  }
+  .atelier-copy .atelier-label::before {
+    width: 27px;
+  }
+  .atelier-hero {
+    min-height: 365px;
+  }
+  .atelier-copy {
+    padding: 26px 0;
+    width: 45%;
+  }
+  .atelier-proof {
+    font-size: 11px;
+    padding-top: 14px;
+    margin-top: 17px;
+  }
+  .atelier-proof strong {
+    font-size: 26px;
+  }
+  .atelier-intro {
+    font-size: clamp(13px, 1.7vw, 16px);
+    line-height: 1.5;
+  }
+  .atelier-actions :is(a, button) {
+    font-size: 13px;
+    min-height: 44px;
+    gap: 8px;
+  }
+  .atelier-actions button {
+    padding: 10px 12px;
+  }
+  .atelier-catalog h2 {
+    font-size: 34px;
+  }
+  .showroom .catalog-photo-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  html:has(.showroom) {
+    --header-offset: 64px;
+    scroll-padding-bottom: 82px;
+  }
+  .showroom {
+    --gutter: 5vw;
+  }
+  .atelier-header .atelier-inner {
+    height: 62px;
+  }
+  .atelier-brand .brand-logo-image {
+    width: 109px;
+  }
+  .atelier-contact {
+    border: none;
+    padding: 0 0 0 4px;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .atelier-contact svg {
+    width: 17px;
+  }
+  .atelier-hero {
+    display: block;
+    min-height: 0;
+  }
+  .atelier-scene {
+    position: relative;
+    aspect-ratio: 1.55;
+    max-height: 352px;
+  }
+  .atelier-scene img {
+    object-position: 98% 32%;
+  }
+  .atelier-scene picture::after {
+    background: linear-gradient(
+      0deg,
+      var(--pine) 0%,
+      #0c231d44 18%,
+      transparent 36%
+    );
+  }
+  .atelier-scene figcaption {
+    font-size: 10px;
+    bottom: 7%;
+    right: var(--gutter);
+  }
+  .atelier-copy {
+    padding: 9px 0 24px;
+    text-align: center;
+    width: auto;
+  }
+  .atelier-label {
+    gap: 10px;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+  }
+  .atelier-label::before {
+    width: 26px;
+  }
+  .atelier-copy .atelier-label {
+    justify-content: center;
+    letter-spacing: 0.13em;
+    font-size: clamp(9px, 2.46vw, 12px);
+  }
+  .atelier-copy .atelier-label::after {
+    content: '';
+    height: 1px;
+    width: 26px;
+    background: currentColor;
+  }
+  .atelier-copy h1 {
+    font-size: clamp(36px, 11.6vw, 62px);
+    line-height: 1.04;
+    margin: 12px auto;
+  }
+  .atelier-intro {
+    font-size: 14px;
+    max-width: 27em;
+    line-height: 1.5;
+    margin: auto;
+    text-wrap: balance;
+  }
+  .atelier-actions {
+    justify-content: center;
+    gap: 20px;
+    margin-top: 18px;
+  }
+  .atelier-actions .atelier-primary {
+    min-height: 46px;
+    padding: 12px 15px;
+  }
+  .atelier-proof {
+    margin: 22px auto 0;
+    padding-top: 18px;
+    max-width: 450px;
+    justify-content: space-around;
+    gap: 6px;
+    font-size: clamp(11px, 2.85vw, 13px);
+    text-wrap: balance;
+  }
+  .atelier-proof strong {
+    font-size: clamp(25px, 6.9vw, 35px);
+    margin-bottom: 5px;
+  }
+  .atelier-services .atelier-inner {
+    padding-block: 19px;
+    row-gap: 19px;
+    grid-template-columns: 1fr 1.1fr;
+  }
+  .atelier-services .atelier-inner button {
+    padding-right: 6px;
+    gap: 9px;
+    min-height: 40px;
+  }
+  .atelier-services .atelier-inner button:nth-of-type(even) {
+    padding-left: 12px;
+    padding-right: 0;
+  }
+  .atelier-services svg {
+    width: 23px;
+  }
+  .atelier-services strong {
+    font-size: 13px;
+  }
+  .atelier-services small {
+    font-size: 11px;
+    line-height: 1.35;
+    margin-top: 2px;
+  }
+  .showroom .collection {
+    padding-block: 36px;
+  }
+  .atelier-catalog {
+    display: block;
+  }
+  .atelier-catalog h2 {
+    font-size: clamp(28px, 7.7vw, 38px);
+    margin-top: 9px;
+  }
+  .atelier-consult {
+    margin-top: 6px;
+    border: none;
+    font-size: 14px;
+    min-height: 40px;
+  }
+  .atelier-tools {
+    gap: 8px;
+    margin: 12px 0 6px;
+  }
+  .atelier-tools label {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .atelier-tools input {
+    font-size: 16px;
+  }
+  .atelier-tools input::placeholder {
+    font-size: 13px;
+  }
+  .atelier-tools select {
+    max-width: 35%;
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  .showroom .collection-toolbar {
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+  .showroom .collection-filters {
+    gap: 16px;
+    scrollbar-width: none;
+    flex: 1;
+  }
+  .showroom .collection-filters button {
+    font-size: 13px;
+    min-height: 44px;
+  }
+  .showroom .collection-count {
+    font-size: 12px;
+  }
+  .showroom .catalog-photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 12px;
+  }
+  .showroom .product-quick {
+    width: 28px;
+    height: 28px;
+    right: 5px;
+    bottom: 5px;
+  }
+  .showroom .product-quick svg {
+    width: 16px;
+  }
+  .showroom .product-meta {
+    margin-top: 10px;
+  }
+  .showroom .product-meta span:first-child {
+    display: none;
+  }
+  .showroom .product-meta span:last-child {
+    font-size: 11px;
+  }
+  .showroom .product-card h3 {
+    margin: 3px 0 10px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .showroom .product-card-actions {
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) 42px;
+  }
+  .showroom .product-card-actions button {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .showroom .wholesale-contact-dock {
+    left: 0;
+    bottom: 0;
+    right: 0;
+    border-top: 1px solid #e2e3dc;
+    border-radius: 0;
+    background: var(--paper);
+    padding: 9px 14px calc(9px + env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .showroom
+    .wholesale-contact-dock[data-past-hero='false']:not(:has(.chat-panel)) {
+    display: none;
+  }
+  .showroom .wholesale-contact-dock .dock-inquiry {
+    display: flex;
+    border-radius: 4px;
+    min-height: 46px;
+  }
+  .showroom .wholesale-contact-dock .chat-launch {
+    padding: 8px 14px;
+    min-height: 46px;
+    border-radius: 4px;
+    font-size: 13px;
+    box-shadow: none;
+  }
+  .showroom .wholesale-contact-dock .chat-panel {
+    bottom: calc(100% + 6px);
+  }
+  body:has(.showroom) .analytics-consent {
+    left: 0;
+    bottom: 0;
+    right: 0;
+    max-width: none;
+    border-radius: 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    display: grid;
+    gap: 8px;
+  }
+  body:has(.showroom .wholesale-contact-dock[data-past-hero='true'])
+    .analytics-consent {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: 10px;
+  }
+  body:has(.showroom) .analytics-consent button {
+    flex: 1;
+    min-height: 38px;
+  }
+  body:has(.showroom) .analytics-preference {
+    padding-bottom: 90px;
+  }
+  .wholesale-inquiry {
+    --dialog-padding: 21px 16px;
+  }
+  .wholesale-inquiry .inquiry-title {
+    font-size: 23px !important;
+  }
+  .wholesale-inquiry .inquiry-description {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+  }
+  .wholesale-inquiry .inquiry-details,
+  .wholesale-inquiry .inquiry-fields {
+    gap: 9px;
+  }
+  .wholesale-inquiry .inquiry-fields input {
+    margin-top: 3px;
+    min-height: 44px;
+  }
+  .wholesale-inquiry .inquiry-review {
+    background: transparent;
+    padding: 0;
+  }
+  .wholesale-inquiry .inquiry-form {
+    gap: 13px;
+    margin-top: 14px;
+  }
+  .wholesale-inquiry .inquiry-consent {
+    margin: 0 0 11px;
+    line-height: 1.45;
+  }
+  .wholesale-inquiry .inquiry-disclosure summary {
+    padding: 11px;
+    font-size: 13px;
+  }
+  .wholesale-inquiry .inquiry-submit {
+    min-height: 46px;
+  }
+}
+@media (max-width: 440px) {
+  .atelier-contact svg,
+  .showroom .product-card-actions .product-quote svg {
+    display: none;
+  }
+  .atelier-services .atelier-inner button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .atelier-services .atelier-inner button:nth-of-type(even) {
+    padding-left: 16px;
+  }
+  .atelier-services strong {
+    font-size: clamp(12px, 3.28vw, 14px);
+  }
+}
+@media (max-width: 374px) {
+  .atelier-actions {
+    gap: 12px;
+  }
+  .atelier-actions .atelier-primary {
+    padding-inline: 11px;
+  }
+  .atelier-actions :is(a, button) {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .atelier-contact {
+    font-size: 11px;
+  }
+  .showroom .product-card-actions button {
+    font-size: 12px;
+  }
+  .wholesale-inquiry .lead-essential-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lead-fulfillment button {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.showroom) {
+    scroll-behavior: auto;
+  }
+  .showroom *,
+  .showroom *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.atelier-tools .atelier-category {
+  display: none;
+}
+.atelier-index {
+  border-block: 1px solid var(--border);
+  font-size: 14px;
+  margin-block: 26px 10px;
+}
+.atelier-index summary {
+  padding: 16px 0;
+  cursor: pointer;
+}
+.atelier-index nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 2px 24px;
+  padding-bottom: 18px;
+}
+.atelier-index nav a {
+  display: flex;
+  align-items: center;
+  line-height: 1.5;
+  min-height: 44px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.atelier-index nav a:hover {
+  text-decoration: underline;
+}
+.wholesale-inquiry .lead-fulfillment output {
+  display: block;
+}
+.showroom .footer .brand-logo-image {
+  filter: invert(1) grayscale(1);
+  mix-blend-mode: screen;
+}
+.showroom .footer .wordmark {
+  background: none;
+}
+@media (max-width: 760px) {
+  .atelier-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .atelier-tools .atelier-category {
+    display: block;
+  }
+  .atelier-tools label {
+    grid-column: 1/-1;
+  }
+  .atelier-tools select {
+    width: 100%;
+    max-width: none;
+    min-height: 42px;
+  }
+  .showroom .collection-filters {
+    display: none;
+  }
+  .showroom .collection-toolbar {
+    justify-content: flex-start;
+    margin: 12px 0;
+    border: none;
+    min-height: 0;
+  }
+  .showroom .collection-count {
+    line-height: 1.2;
+    margin: 0;
+  }
+  .wholesale-inquiry .inquiry-description {
+    margin-top: 5px;
+  }
+  .wholesale-inquiry .inquiry-submit {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 340px) {
+  .atelier-copy {
+    padding: 8px 0 19px;
+  }
+  .atelier-brand .brand-logo-image {
+    width: 93px;
+  }
+  .atelier-actions .atelier-primary {
+    padding-inline: 9px;
+  }
+  .atelier-primary svg {
+    display: none;
+  }
+  .atelier-contact {
+    font-size: 10.5px;
+  }
+  .showroom .product-card-actions {
+    grid-template-columns: minmax(0, 1fr) 40px;
+  }
+  .showroom .product-card-actions button {
+    font-size: 11.5px;
+  }
+}
+
+.wholesale-inquiry > [data-slot='dialog-scroll-area'] {
+  gap: 18px;
+}
+.wholesale-inquiry [data-slot='dialog-header'] {
+  gap: 6px;
+}
+@media (max-width: 760px) {
+  .wholesale-inquiry .inquiry-form {
+    margin-top: 0;
+  }
+  .wholesale-inquiry > [data-slot='dialog-scroll-area'] {
+    gap: 12px;
+  }
+  .wholesale-inquiry .inquiry-title {
+    margin: 3px 0;
+  }
+  .wholesale-inquiry .inquiry-description {
+    margin: 0;
+  }
+  .wholesale-inquiry .inquiry-privacy {
+    margin: 2px 0;
+  }
+  .wholesale-inquiry .inquiry-review {
+    gap: 6px;
+  }
+}

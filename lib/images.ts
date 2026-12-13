@@ -1,7 +1,7 @@
 import manifest from './image-manifest.json' with { type: 'json' };
 
 export const brandLogo = '/images/brand-logo-20261027.png';
-export const catalogImageSizes = '(max-width: 767px) 45vw, (max-width: 1024px) 30vw, 18vw';
+export const catalogImageSizes = '(max-width: 760px) 45vw, (max-width: 1023px) 30vw, (max-width: 1735px) 22vw, 370px';
 export const detailImageSizes = '(max-width: 767px) 90vw, 600px';
 
 type ImageEntry = { width: number; height: number; variants: { width: number; src: string }[] };

@@ -8,6 +8,7 @@ import './navigation.css';
 import './launch.css';
 import './engagement.css';
 import './lead-capture.css';
+import './showroom.css';
 import { AnalyticsConsent } from '@/components/operations-public';
 import { siteUrl } from '@/lib/seo';
 export const viewport: Viewport = {
@@ -31,6 +32,7 @@ export default function RootLayout({
   return (
     <html lang="id">
       <head>
+        {/* oxlint-disable-next-line next/next-script-for-ga -- Keep the existing head bootstrap before hydration on the self-hosted Vinext server. */}
         <script
           id="google-tag-manager"
           dangerouslySetInnerHTML={{

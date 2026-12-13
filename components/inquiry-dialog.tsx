@@ -31,7 +31,12 @@ import {
 import { buyerTypes } from '@/lib/lead-validation';
 import { responsiveImage } from '@/lib/images';
 
+const deliveryOptions = ['Ambil di toko', 'Pengiriman lokal cepat'] as const;
+export type DeliveryPreference = '' | (typeof deliveryOptions)[number];
+
 type Props = {
+  delivery?: DeliveryPreference;
+  onDeliveryChange?: (next: DeliveryPreference) => void;
   promotionContext?: string;
   promotionsOnly?: boolean;
   products?: Product[];
@@ -55,6 +60,8 @@ export function InquiryDialog({
   settings,
   promotionContext = '',
   promotionsOnly = false,
+  delivery = '',
+  onDeliveryChange,
 }: Props) {
   const [customFields, setCustomFields] = useState<Record<string, string>>({});
   const [country, setCountry] = useState('Indonesia');
@@ -70,7 +77,8 @@ export function InquiryDialog({
   const [city, setCity] = useState('');
   const [quantity, setQuantity] = useState('');
   const [timeline, setTimeline] = useState('');
-  const [note, setNote] = useState('');
+  const [notes, setNotes] = useState<Partial<Record<InquiryTopic, string>>>({});
+  const note = notes[topic] || '';
   const [status, setStatus] = useState('');
   const [showMessage, setShowMessage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -87,7 +95,13 @@ export function InquiryDialog({
     contactType === 'WhatsApp'
       ? normalizeWhatsApp(contact, country)
       : contact.trim();
-  const inquiryNote = [promotionContext, note].filter(Boolean).join('\n\n');
+  const deliveryNote =
+    topic === 'Grosir' && delivery ? `Pilihan penerimaan: ${delivery}` : '';
+  const context = [topic === 'Grosir' ? promotionContext : '', deliveryNote]
+    .filter(Boolean)
+    .join('\n\n');
+  const noteLimit = Math.max(0, 1500 - context.length - (context ? 2 : 0));
+  const inquiryNote = [context, note].filter(Boolean).join('\n\n');
   const message = [
     name.trim() && `Nama kontak: ${name.trim()}`,
     normalizedContact && `${contactType}: ${normalizedContact}`,
@@ -107,9 +121,6 @@ export function InquiryDialog({
   const selectedItems = topic === 'Grosir' ? items : [];
 
   useEffect(() => {
-    setStatus('');
-  }, [message, open]);
-  useEffect(() => {
     if (showMessage) {
       messageRef.current?.focus();
       messageRef.current?.select();
@@ -127,6 +138,7 @@ export function InquiryDialog({
   }
   function resetInquiry() {
     setReceipt(null);
+    onDeliveryChange?.('');
     setName('');
     setContact('');
     setCompany('');
@@ -134,7 +146,7 @@ export function InquiryDialog({
     setBuyerType('');
     setQuantity('');
     setTimeline('');
-    setNote('');
+    setNotes({});
     setConsent(false);
     setStatus('');
     setShowMessage(false);
@@ -145,6 +157,22 @@ export function InquiryDialog({
   }
   async function submitInquiry() {
     if (submittingRef.current) return;
+    if (topic === 'OEM & Custom' && note.trim().length < 10) {
+      setStatus('Ceritakan kebutuhan OEM Anda (minimal 10 karakter).');
+      document.getElementById('lead-note')?.focus();
+      return;
+    }
+    if (note.length > noteLimit) {
+      setStatus(
+        `Persingkat catatan sebanyak ${note.length - noteLimit} karakter agar pilihan Anda dapat disimpan.`,
+      );
+      document
+        .getElementById('lead-note')
+        ?.closest('details')
+        ?.setAttribute('open', '');
+      document.getElementById('lead-note')?.focus();
+      return;
+    }
     submittingRef.current = true;
     setSubmitting(true);
     setStatus('');
@@ -209,11 +237,33 @@ export function InquiryDialog({
     }
   }
 
+  const noteField = (
+    <label className="inquiry-note" htmlFor="lead-note">
+      Kebutuhan Anda{' '}
+      <span>{topic === 'OEM & Custom' ? '*' : '(opsional)'}</span>
+      <Textarea
+        id="lead-note"
+        required={topic === 'OEM & Custom'}
+        minLength={topic === 'OEM & Custom' ? 10 : undefined}
+        value={note}
+        onChange={(e) => setNotes({ ...notes, [topic]: e.target.value })}
+        placeholder={
+          topic === 'OEM & Custom'
+            ? 'Jelaskan desain, logo, material, dan kemasan (minimal 10 karakter)…'
+            : 'Pilihan warna, kebutuhan toko, sampel, atau permintaan rekomendasi…'
+        }
+        maxLength={noteLimit}
+        rows={3}
+      />
+    </label>
+  );
+
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
         if (submittingRef.current) return;
+        if (!next) setStatus('');
         if (!next && receipt) resetInquiry();
         onOpenChange(next);
       }}
@@ -223,7 +273,7 @@ export function InquiryDialog({
         initialFocus={false}
       >
         <DialogHeader>
-          <p className="eyebrow">LOONG JUMP · BUSINESS ENQUIRY</p>
+          <p className="eyebrow">LOONG JUMP · TIM PENJUALAN</p>
           <DialogTitle className="inquiry-title">
             {receipt
               ? 'Permintaan tersimpan.'
@@ -232,7 +282,7 @@ export function InquiryDialog({
                 : topic === 'Grosir'
                   ? !settings?.formTitle ||
                     settings.formTitle === 'Minta penawaran.'
-                    ? 'Katalog & harga untuk toko Anda.'
+                    ? 'Katalog & harga grosir'
                     : settings.formTitle
                   : 'Diskusikan proyek OEM.'}
           </DialogTitle>
@@ -246,8 +296,8 @@ export function InquiryDialog({
                       'Isi kontak dan kebutuhan pembelian Anda.'
                   ? settings.formIntro
                   : topic === 'Grosir'
-                    ? 'Tim kami akan menghubungi Anda untuk katalog dan penawaran sesuai kebutuhan.'
-                    : 'Isi kontak dan ceritakan kebutuhan proyek Anda. Tim kami akan menindaklanjuti penawaran OEM.'}
+                    ? 'Isi nama, kontak, dan kota. Tim kami akan mengirimkan katalog dan harga.'
+                    : 'Ceritakan ide Anda untuk membahas desain, sampel, dan jumlah pesanan dengan tim kami.'}
           </DialogDescription>
         </DialogHeader>
         {receipt ? (
@@ -285,6 +335,7 @@ export function InquiryDialog({
         ) : (
           <form
             className="inquiry-form"
+            onChangeCapture={() => setStatus('')}
             onInvalidCapture={(event) => {
               const section = (event.target as HTMLElement).closest('details');
               if (section) section.open = true;
@@ -318,17 +369,6 @@ export function InquiryDialog({
                   ))}
                 </fieldset>
               )}
-              {topic === 'OEM & Custom' && (
-                <p className="inquiry-context">
-                  Logo, material, warna, dan kemasan dapat dibahas sesuai
-                  proyek. Minimum pesanan OEM dikonfirmasi bersama tim.
-                </p>
-              )}
-              <p className="inquiry-required-hint">
-                {topic === 'Grosir'
-                  ? '* Kontak & kota wajib. Model dan detail pembelian bisa menyusul.'
-                  : '* Nama, kontak, kota, dan kebutuhan proyek wajib diisi.'}
-              </p>
               <div className="inquiry-fields lead-essential-fields">
                 <div className="lead-contact-field">
                   <div className="contact-label-row">
@@ -341,6 +381,7 @@ export function InquiryDialog({
                     <button
                       type="button"
                       onClick={() => {
+                        setStatus('');
                         setContactType(
                           contactType === 'WhatsApp' ? 'Email' : 'WhatsApp',
                         );
@@ -398,42 +439,41 @@ export function InquiryDialog({
                     required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="Contoh: Surabaya"
+                    placeholder="Surabaya"
                     autoComplete="address-level2"
                     maxLength={100}
                   />
                 </label>
-                <label htmlFor="lead-company">
-                  {topic === 'Grosir' ? 'Nama toko' : 'Nama perusahaan'}{' '}
-                  <span>(opsional)</span>
-                  <Input
-                    id="lead-company"
-                    name="organization"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    placeholder="Nama toko Anda"
-                    autoComplete="organization"
-                    maxLength={120}
-                  />
-                </label>
-                <label htmlFor="lead-buyer-type">
-                  Jenis usaha <span>(opsional)</span>
-                  <select
-                    id="lead-buyer-type"
-                    value={buyerType}
-                    onChange={(e) => setBuyerType(e.target.value)}
-                  >
-                    <option value="">Pilih jenis usaha</option>
-                    {buyerTypes.map((value) => (
-                      <option key={value} value={value}>
-                        {value === 'Butik / toko'
-                          ? 'Toko fisik / butik'
-                          : value}
-                      </option>
-                    ))}
-                  </select>
-                </label>
               </div>
+              {topic === 'Grosir' && onDeliveryChange && (
+                <fieldset className="lead-fulfillment">
+                  <legend>
+                    Penerimaan pesanan <span>(opsional)</span>
+                  </legend>
+                  <div>
+                    {deliveryOptions.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={delivery === option}
+                        onClick={() => {
+                          setStatus('');
+                          onDeliveryChange(delivery === option ? '' : option);
+                        }}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                  {delivery && (
+                    <output className="field-hint">
+                      {delivery === 'Ambil di toko'
+                        ? 'Tim penjualan akan mengonfirmasi lokasi dan jadwal pengambilan.'
+                        : 'Tim penjualan akan mengecek jangkauan, biaya, dan estimasi pengiriman.'}
+                    </output>
+                  )}
+                </fieldset>
+              )}
               {settings?.extraFields.length ? (
                 <div className="extra-inquiry-fields">
                   {settings.extraFields.map((f) => (
@@ -476,6 +516,7 @@ export function InquiryDialog({
                       return (
                         <div className="selection-row" key={item.productId}>
                           {product.image && (
+                            // oxlint-disable-next-line next/no-img-element -- Uses the pre-encoded WebP srcset, including custom catalog URLs.
                             <img
                               {...responsiveImage(product.image, '62px')}
                               width="62"
@@ -567,15 +608,43 @@ export function InquiryDialog({
                   </div>
                 </details>
               )}
-              <details
-                className="inquiry-disclosure"
-                open={topic === 'OEM & Custom' ? true : undefined}
-              >
+              {topic === 'OEM & Custom' && noteField}
+              <details className="inquiry-disclosure">
                 <summary>
-                  Detail kebutuhan & negara <span>(opsional untuk grosir)</span>
+                  Detail usaha & pesanan <span>(opsional)</span>
                 </summary>
                 <div className="disclosure-content">
                   <div className="inquiry-fields">
+                    <label htmlFor="lead-company">
+                      {topic === 'Grosir' ? 'Nama toko' : 'Nama perusahaan'}{' '}
+                      <span>(opsional)</span>
+                      <Input
+                        id="lead-company"
+                        name="organization"
+                        value={company}
+                        onChange={(e) => setCompany(e.target.value)}
+                        placeholder="Nama toko Anda"
+                        autoComplete="organization"
+                        maxLength={120}
+                      />
+                    </label>
+                    <label htmlFor="lead-buyer-type">
+                      Jenis usaha <span>(opsional)</span>
+                      <select
+                        id="lead-buyer-type"
+                        value={buyerType}
+                        onChange={(e) => setBuyerType(e.target.value)}
+                      >
+                        <option value="">Pilih jenis usaha</option>
+                        {buyerTypes.map((value) => (
+                          <option key={value} value={value}>
+                            {value === 'Butik / toko'
+                              ? 'Toko fisik / butik'
+                              : value}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                     {!selectedItems.length && (
                       <label htmlFor="lead-quantity">
                         Perkiraan jumlah <span>(pcs, opsional)</span>
@@ -619,37 +688,20 @@ export function InquiryDialog({
                       />
                     </label>
                   </div>
-                  <label className="inquiry-note" htmlFor="lead-note">
-                    Kebutuhan Anda{' '}
-                    <span>{topic === 'OEM & Custom' ? '*' : '(opsional)'}</span>
-                    <Textarea
-                      id="lead-note"
-                      required={topic === 'OEM & Custom'}
-                      minLength={topic === 'OEM & Custom' ? 10 : undefined}
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder={
-                        topic === 'OEM & Custom'
-                          ? 'Jelaskan desain, logo, material, dan kemasan (minimal 10 karakter)…'
-                          : 'Pilihan warna, kebutuhan toko, sampel, atau permintaan rekomendasi…'
-                      }
-                      maxLength={Math.max(
-                        0,
-                        1500 -
-                          promotionContext.length -
-                          (promotionContext ? 2 : 0),
-                      )}
-                      rows={3}
-                    />
-                  </label>
+                  {topic === 'Grosir' && noteField}
                 </div>
               </details>
-              {promotionContext && (
+              {topic === 'Grosir' && promotionContext && (
                 <p className="inquiry-note">{promotionContext}</p>
               )}
-              <label className="inquiry-trap" aria-hidden="true">
+              <label
+                className="inquiry-trap"
+                aria-hidden="true"
+                htmlFor="lead-trap"
+              >
                 Website
                 <Input
+                  id="lead-trap"
                   tabIndex={-1}
                   autoComplete="off"
                   value={website}

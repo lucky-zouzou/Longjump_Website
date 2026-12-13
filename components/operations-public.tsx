@@ -2,6 +2,8 @@
 // CMS media may come from owner-selected HTTPS hosts; serve the validated URL directly.
 /* oxlint-disable next/no-img-element */
 
+import Link from 'next/link';
+import { MessagesSquare } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import { getWhatsAppUrl, siteConfig } from '@/lib/site-content';
@@ -105,11 +107,8 @@ export function AnalyticsConsent() {
   return consent === null ? (
     <aside className="analytics-consent" aria-label="Pilihan statistik">
       <p>
-        Boleh kami menggunakan statistik internal kunjungan untuk membuat situs
-        ini lebih nyaman? Statistik internal ini tidak menyimpan alamat IP
-        lengkap atau isi formulir Anda. Informasi pengukuran iklan melalui
-        Google Tag Manager tersedia di halaman privasi.{' '}
-        <a href="/privasi">Privasi</a>
+        Izinkan statistik kunjungan internal tanpa menyimpan IP lengkap atau isi formulir?{' '}
+        <Link href="/privasi" prefetch={false}>Privasi & pengukuran iklan Google</Link>
       </p>
       <div>
         <button onClick={() => choose('no')}>Tidak</button>
@@ -241,7 +240,8 @@ export function CustomerChat({
         aria-controls="customer-chat-panel"
         onClick={() => setOpen(!open)}
       >
-        {open ? '× Tutup' : docked ? 'Chat / bantuan' : settings.chatTitle}
+        {docked && !open && <MessagesSquare size={19} aria-hidden="true"/>}
+        {open ? '× Tutup' : docked ? 'Chat' : settings.chatTitle}
       </button>
       {open && (
         <section

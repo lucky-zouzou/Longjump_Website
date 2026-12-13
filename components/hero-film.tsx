@@ -96,12 +96,12 @@ export function HeroFilm() {
 
   return <>
     <div className="hero-visual" ref={visualRef} aria-hidden="true">
-      <img {...responsiveImage('/images/hero.jpg', '(max-width: 767px) 100vw, 60vw')} alt="" fetchPriority="high"/>
+      {/* oxlint-disable-next-line next/no-img-element -- The local responsiveImage manifest supplies pre-encoded WebP sizes. */}
+      <img {...responsiveImage('/images/hero.jpg', '(max-width: 767px) 100vw, 60vw')} alt="" loading="lazy"/>
       <video
         id="hero-brand-film"
         ref={videoRef}
         className={`hero-film${hasFrame ? ' is-ready' : ''}`}
-        poster={responsiveImage('/images/hero.jpg', '100vw').src}
         muted
         loop
         playsInline
