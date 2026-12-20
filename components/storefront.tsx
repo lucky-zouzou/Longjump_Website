@@ -130,7 +130,16 @@ export default function Storefront({
   const [selectedItems, setSelectedItems] = useQuoteSelection(products);
   const [stockCheck, setStockCheck] = useState<'stock' | 'restock'>();
   const [selectionStatus, setSelectionStatus] = useState('');
-  const [detailProductId, setDetailProductId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<{ id: string; preview?: string } | null>(
+    null,
+  );
+  function openDetails(id: string, trigger: HTMLButtonElement) {
+    const photo = trigger.querySelector('img');
+    setDetail({
+      id,
+      preview: photo?.naturalWidth ? photo.currentSrc : undefined,
+    });
+  }
   const [category, setCategory] = useState('Semua');
   const [search, setSearch] = useState('');
   const [seriesId, setSeriesId] = useState<string | null>(null);
@@ -222,7 +231,7 @@ export default function Storefront({
       setStockCheck(inventory);
       setPromotionContext(context);
       setTopic(nextTopic);
-      setDetailProductId(null);
+      setDetail(null);
       setInquiryOpen(true);
     },
     [products, addSelection],
@@ -662,7 +671,9 @@ export default function Storefront({
                     <article className="product-card" key={item.id}>
                       <button
                         className="product-image"
-                        onClick={() => setDetailProductId(item.id)}
+                        onClick={(event) =>
+                          openDetails(item.id, event.currentTarget)
+                        }
                         aria-label={`Lihat detail ${item.name}`}
                         aria-haspopup="dialog"
                       >
@@ -889,7 +900,7 @@ export default function Storefront({
           products={products}
           onQuote={quoteAssortment}
           onRestock={checkRestock}
-          onView={setDetailProductId}
+          onView={openDetails}
         />
 
         <section className="oem" id="oem">
@@ -1091,7 +1102,7 @@ export default function Storefront({
       <div
         className="wholesale-contact-dock"
         data-past-hero={pastHero}
-        hidden={inquiryOpen || !!detailProductId || menuOpen}
+        hidden={inquiryOpen || !!detail || menuOpen}
         aria-label="Konsultasi grosir"
       >
         <button
@@ -1121,11 +1132,10 @@ export default function Storefront({
       </div>
       <ProductDetails
         products={products}
-        productId={detailProductId}
-        selected={selectedItems.some(
-          (item) => item.productId === detailProductId,
-        )}
-        onClose={() => setDetailProductId(null)}
+        productId={detail?.id ?? null}
+        preview={detail?.preview}
+        selected={selectedItems.some((item) => item.productId === detail?.id)}
+        onClose={() => setDetail(null)}
         onAdd={addSelection}
         onInquiry={(id) => startInquiry('Grosir', id)}
       />

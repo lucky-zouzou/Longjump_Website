@@ -119,7 +119,9 @@ try {
           await on('.product-detail-description').textContent(),
           /Pajang tas cokelat/,
         );
-        await on('.product-detail-image img').evaluate((el) => el.decode());
+        await on('.product-detail-image img[fetchpriority="high"]').evaluate(
+          (el) => el.decode(),
+        );
         if (capture) await shot('quick-' + width);
         await page.keyboard.press('Escape');
       }

@@ -30,7 +30,7 @@ type Props = {
   products: Product[];
   onQuote: (ids: string[]) => void;
   onRestock: () => void;
-  onView: (id: string) => void;
+  onView: (id: string, trigger: HTMLButtonElement) => void;
 };
 
 export function ShopAssortment({
@@ -105,7 +105,7 @@ export function ShopAssortment({
                     key={id}
                     aria-haspopup="dialog"
                     aria-label={`Lihat detail ${model.name}`}
-                    onClick={() => onView(id)}
+                    onClick={(event) => onView(id, event.currentTarget)}
                   >
                     <img
                       {...responsiveImage(

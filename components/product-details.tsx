@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowRight, ArrowUpRight, Bookmark, Check } from 'lucide-react';
+import { useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -17,8 +18,67 @@ import { absoluteUrl } from '@/lib/seo';
 import { responsiveImage, detailImageSizes } from '@/lib/images';
 import './product-details.css';
 
+// Keep the exact photo the buyer tapped visible while the larger file loads.
+// Bundled WebP variants have a separate original. CMS photos have just one URL.
+function DetailPhoto({
+  src,
+  alt,
+  preview,
+}: {
+  src: string;
+  alt: string;
+  preview?: string;
+}) {
+  const [thumbnail, setThumbnail] = useState(preview);
+  const [source, setSource] = useState<'optimized' | 'original' | 'failed'>(
+    'optimized',
+  );
+  const image = responsiveImage(src, detailImageSizes);
+  return (
+    <div className="product-detail-image">
+      {thumbnail && (
+        // oxlint-disable-next-line next/no-img-element
+        <img
+          src={thumbnail}
+          alt={alt}
+          onError={() => setThumbnail(undefined)}
+        />
+      )}
+      {source !== 'failed' ? (
+        // oxlint-disable-next-line next/no-img-element
+        <img
+          key={source}
+          {...(source === 'optimized' ? image : { src })}
+          alt={thumbnail ? '' : alt}
+          fetchPriority="high"
+          decoding="sync"
+          onLoad={() => setThumbnail(undefined)}
+          onError={() =>
+            setSource(
+              source === 'optimized' && image.src !== src
+                ? 'original'
+                : 'failed',
+            )
+          }
+        />
+      ) : (
+        !thumbnail && (
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => setSource('optimized')}
+          >
+            Foto tidak dapat dimuat. Coba lagi
+          </button>
+        )
+      )}
+    </div>
+  );
+}
+
 export function ProductDetails({
   productId,
+  preview,
   selected,
   onClose,
   onAdd,
@@ -27,6 +87,7 @@ export function ProductDetails({
 }: {
   products?: Product[];
   productId: string | null;
+  preview?: string;
   selected: boolean;
   onClose: () => void;
   onAdd: (id: string) => void;
@@ -53,14 +114,12 @@ export function ProductDetails({
         {product && details && (
           <>
             {product.image && (
-              <div className="product-detail-image">
-                {/* CMS media may use external HTTPS hosts. */}
-                {/* oxlint-disable-next-line next/no-img-element */}
-                <img
-                  {...responsiveImage(product.image, detailImageSizes)}
-                  alt={product.name}
-                />
-              </div>
+              <DetailPhoto
+                key={product.image}
+                src={product.image}
+                alt={product.name}
+                preview={preview}
+              />
             )}
             <div className="product-detail-copy">
               <p className="eyebrow">
