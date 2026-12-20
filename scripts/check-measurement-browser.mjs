@@ -85,14 +85,24 @@ try {
     assert.ok(ok, 'consent banner fits ' + width);
   }
   assert.deepEqual([tags.length, internal.length], [0, 0]);
+  await p.setViewportSize({ width: 390, height: 844 });
   await banner.getByText('Hanya internal').click();
   await preference.waitFor();
   await p.waitForFunction(
     () => !!sessionStorage.getItem('lj.analytics.session'),
   );
   assert.equal(tags.length, 0);
+  await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const dock = p.locator('.wholesale-contact-dock[data-past-hero="true"]');
+  await dock.waitFor();
+  assert.ok(
+    (await preference.evaluate((el) => el.getBoundingClientRect().bottom)) <=
+      (await dock.evaluate((el) => el.getBoundingClientRect().top)),
+    'privacy control clears the mobile inquiry bar',
+  );
   await preference.click();
   await banner.getByText('Izinkan keduanya').click();
+  await p.setViewportSize({ width: 1440, height: 800 });
   await p.waitForFunction(() => window.measurementCalls?.length > 0);
   assert.equal(tags.length, 1);
   assert.deepEqual(await p.evaluate(() => window.measurementCalls[0]), [

@@ -598,7 +598,8 @@ body:has(.hcp) .inquiry-note {
     gap: 0;
   }
   body:has(.hcp) .analytics-preference {
-    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+    min-height: 44px;
+    margin-bottom: calc(78px + env(safe-area-inset-bottom));
   }
   body:has(.analytics-consent) .hcp-base {
     padding-bottom: calc(220px + env(safe-area-inset-bottom));

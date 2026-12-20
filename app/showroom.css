@@ -1200,7 +1200,9 @@ body:has(
     min-height: 38px;
   }
   body:has(.showroom) .analytics-preference {
-    padding-bottom: 90px;
+    min-height: 44px;
+    padding-block: 12px;
+    margin-bottom: calc(76px + env(safe-area-inset-bottom));
   }
   .wholesale-inquiry {
     --dialog-padding: 21px 16px;
