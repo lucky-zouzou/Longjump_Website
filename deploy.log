@@ -1,0 +1,24 @@
+MARK0: function entered
+DIAG: key 格式 OK
+DIAG: SERVER 已配置（硬编码）
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p3   59G   38G   19G  68% /
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+Loaded image: loongjump-website:ci-328350276c96c5e8194da8e5bc3840fdcda2fb95
+/backups/predeploy-20261220T163204Z/LOONGJUMP-2026-12-20.sqlite
+ Container loongjump-web Recreate 
+ Container loongjump-web Recreated 
+ Container loongjump-web Starting 
+ Container loongjump-web Started 
+Running revision: 328350276c96c5e8194da8e5bc3840fdcda2fb95
+{"signedChannel":"verified","total":80,"delivered":80,"pending":0,"retrying":0}
+Deployment verified: 20261220T163204Z; previous source, image and database backup retained.
+Deploy OK
