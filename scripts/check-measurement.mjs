@@ -1,5 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { publicCompose } from './prepare-public-config.mjs';
 import { publicMeasurement } from '../server/measurement.mjs';
 import {
   consentKey,
@@ -14,6 +16,47 @@ import {
 
 const base = 'https://loongjump.com/';
 const project = 'qapreview01';
+
+await test('public deployment variables, private key isolation and URL mask delay', () => {
+  const source = readFileSync(
+    new URL('../compose.yaml', import.meta.url),
+    'utf8',
+  );
+  const at = '2030-05-01T09:00:00Z';
+  const settings = {
+    GOOGLE_SITE_VERIFICATION: 'example_only_token',
+    MICROSOFT_CLARITY_PROJECT_ID: project,
+    MICROSOFT_CLARITY_MASKED_AD_URLS: at,
+    TURNSTILE_SECRET_KEY: 'must-not-be-in-compose',
+  };
+  const rendered = publicCompose(source, settings);
+  assert.equal(publicCompose(source, {}), source);
+  assert.ok(
+    rendered.includes('${GOOGLE_SITE_VERIFICATION-example_only_token}'),
+  );
+  assert.ok(rendered.includes('${MICROSOFT_CLARITY_PROJECT_ID-qapreview01}'));
+  assert.ok(
+    rendered.includes('${MICROSOFT_CLARITY_MASKED_AD_URLS-' + at + '}'),
+  );
+  assert.ok(!rendered.includes(settings.TURNSTILE_SECRET_KEY));
+  assert.equal(
+    publicMeasurement(settings, Date.parse(at) - 1).maskedAdUrls,
+    false,
+  );
+  assert.equal(publicMeasurement(settings, Date.parse(at)).maskedAdUrls, true);
+  for (const key of [
+    'MICROSOFT_CLARITY_PROJECT_ID',
+    'GOOGLE_SITE_VERIFICATION',
+    'MICROSOFT_CLARITY_MASKED_AD_URLS',
+  ]) {
+    assert.throws(() => publicCompose(source, { [key]: 'x\nINJECT=1' }));
+  }
+  assert.throws(() =>
+    publicCompose(source, {
+      MICROSOFT_CLARITY_MASKED_AD_URLS: '2030-02-31T09:00:00Z',
+    }),
+  );
+});
 
 await test('only safe public verification and project values leave the runtime', () => {
   const disabled = { verification: '', projectId: '', maskedAdUrls: false };

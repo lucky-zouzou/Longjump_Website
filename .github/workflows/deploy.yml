@@ -55,6 +55,9 @@ jobs:
 
       - name: Deploy to server
         env:
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          MICROSOFT_CLARITY_PROJECT_ID: ${{ vars.MICROSOFT_CLARITY_PROJECT_ID }}
+          MICROSOFT_CLARITY_MASKED_AD_URLS: ${{ vars.MICROSOFT_CLARITY_MASKED_AD_URLS }}
           SSH_KEY: ${{ secrets.SSH_DEPLOY_KEY }}
           SERVER: root@47.238.71.113
           DEPLOY_IMAGE: loongjump-website:ci-${{ github.sha }}
@@ -74,6 +77,7 @@ jobs:
 
           # Package source (same exclusions as the manual deploy); the archive
           # must live outside the tree so tar never sees it as a changing file.
+          node scripts/prepare-public-config.mjs
           tar --exclude=.git --exclude=node_modules --exclude=dist --exclude=dist-node \
               --exclude=.wrangler --exclude=output --exclude=设备预览 --exclude='.env*' --exclude='data' --exclude='backups' --exclude='secrets' \
               -czf /tmp/source.tar.gz .

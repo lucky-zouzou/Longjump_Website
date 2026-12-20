@@ -17,9 +17,11 @@
 | --- | --- |
 | GOOGLE_SITE_VERIFICATION | 通过 HTML 标记验证时只填 Google 的 content 值。已有已验证资源，或通过 GTM 验证时，可留空 |
 | MICROSOFT_CLARITY_PROJECT_ID | 使用 loongjump.com 对应的项目 ID，留空时不加载 Clarity |
-| MICROSOFT_CLARITY_MASKED_AD_URLS | 默认 0，跳过带查询参数的网址。完成下述遮蔽并核验后，才设为 1 |
+| MICROSOFT_CLARITY_MASKED_AD_URLS | 默认 0，跳过带查询参数的网址。保存并核对下述遮蔽设置后，可填写 UTC 生效时间（YYYY-MM-DDTHH:mm:ssZ），预留至少一小时供设置生效。已生效时可设为 1 |
 | TURNSTILE_SITE_KEY | loongjump.com 的公开站点密钥 |
 | TURNSTILE_SECRET_KEY | 与上述小组件配对的服务端密钥，不得用公开测试密钥 |
+
+GitHub Actions 发布时，从仓库的 Variables 读取以上前三项公开配置，写入服务器部署用的 Compose 默认值。服务器 .env 中显式设置的同名项优先，包括空值。此流程不处理私钥。
 
 1. [Google Search Console](https://search.google.com/search-console)。首先检查现有域名资源或 https://loongjump.com/ 网址前缀资源。优先复用已有权限。若新建网址前缀资源，可用官网已有 GTM-W52BLT5Z 或 HTML 标记验证。域名资源需按平台要求验证 DNS。验证后检查并按需提交 [站点地图](https://loongjump.com/sitemap.xml)，再检查首页、OEM 服务页与商品的索引状态。[Google 验证说明](https://support.google.com/webmasters/answer/9008080?hl=en)
 2. [Microsoft Clarity](https://clarity.microsoft.com/projects)。检查是否已通过 GTM 部署相同项目，避免重复。开启项目同意要求并核对屏蔽设置。新增 Clarity 只有在访客明确允许后才加载，旧的站内统计同意不自动扩展。默认不传查询参数页面，投放前在项目中遮蔽 gclid、gbraid、wbraid、utm_source、utm_medium、utm_campaign、utm_term、utm_content 之后再启用广告参数开关，并在真实回放验证遮蔽。其他参数仍跳过。原 GTM 保持独立，需在容器中另行核对其标签。事件仅为 inquiry_oem_ 或 inquiry_wholesale_ 加 open、submit、success、error，success 以取得询价回执为准。[同意设置](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-consent-api-v2) · [数据屏蔽](https://learn.microsoft.com/en-us/clarity/clarity-masking)
