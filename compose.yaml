@@ -11,6 +11,8 @@ services:
     # Both services run on the existing server. Admin provisions this root-only file first.
     env_file:
       - /root/loong-jump-v17/secrets/inquiry-sync.env
+      # Installed before activation, outside the image and source checkout.
+      - ./secrets/turnstile.env
     environment:
       LOONGJUMP_ADMIN_SYNC_URL: https://admin.loongjump.com/api/integrations/website-inquiries
       LOONGJUMP_ORIGIN: https://loongjump.com
@@ -24,8 +26,6 @@ services:
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
       MICROSOFT_CLARITY_PROJECT_ID: ${MICROSOFT_CLARITY_PROJECT_ID:-}
       MICROSOFT_CLARITY_MASKED_AD_URLS: ${MICROSOFT_CLARITY_MASKED_AD_URLS:-0}
-      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
-      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       LOONGJUMP_AI_MODEL: ${LOONGJUMP_AI_MODEL:-}
       LOONGJUMP_AI_DAILY_LIMIT: ${LOONGJUMP_AI_DAILY_LIMIT:-200}

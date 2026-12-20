@@ -74,8 +74,10 @@ export function useFormGuard(action: 'inquiry' | 'community', active: boolean) {
     if (!active || !key || !mount) return;
     let alive = true;
     let cleanup: (() => void) | undefined;
+    let retryTimer: number | undefined;
     const fail = () => {
       if (alive) {
+        window.clearTimeout(retryTimer);
         setToken('');
         setFailed(true);
       }
@@ -84,6 +86,10 @@ export function useFormGuard(action: 'inquiry' | 'community', active: boolean) {
     loadScript()
       .then((widget) => {
         if (!alive) return;
+        // Keep a slow challenge usable, but offer a retry if the iframe stalls.
+        retryTimer = window.setTimeout(() => {
+          if (alive) setFailed(true);
+        }, 25000);
         const id = widget.render(mount, {
           sitekey: key,
           action,
@@ -95,6 +101,7 @@ export function useFormGuard(action: 'inquiry' | 'community', active: boolean) {
           'refresh-timeout': 'manual',
           callback: (next) => {
             if (!alive) return;
+            window.clearTimeout(retryTimer);
             setFailed(false);
             setToken(next);
           },
@@ -107,6 +114,7 @@ export function useFormGuard(action: 'inquiry' | 'community', active: boolean) {
       .catch(fail);
     return () => {
       alive = false;
+      window.clearTimeout(retryTimer);
       cleanup?.();
       setToken('');
       setFailed(false);

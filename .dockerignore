@@ -5,5 +5,8 @@ dist-node
 output
 设备预览
 .env*
+secrets
+backups
+data
 .git
 docs

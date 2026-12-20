@@ -33,7 +33,7 @@ jobs:
       - run: node --test scripts/check-followups.mjs
       - run: node scripts/check-admin-i18n.mjs
       - run: node scripts/check-engagement.mjs
-      - run: node --test scripts/check-measurement.mjs scripts/check-oem-desk.mjs
+      - run: node --test scripts/check-measurement.mjs scripts/check-oem-desk.mjs scripts/check-turnstile-deploy.mjs
       - run: pnpm build:server
       - run: node scripts/check-oem-intake.mjs
   deploy:
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -58,13 +58,20 @@ jobs:
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           MICROSOFT_CLARITY_PROJECT_ID: ${{ vars.MICROSOFT_CLARITY_PROJECT_ID }}
           MICROSOFT_CLARITY_MASKED_AD_URLS: ${{ vars.MICROSOFT_CLARITY_MASKED_AD_URLS }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           SSH_KEY: ${{ secrets.SSH_DEPLOY_KEY }}
           SERVER: root@47.238.71.113
           DEPLOY_IMAGE: loongjump-website:ci-${{ github.sha }}
         run: |
-          set -eo pipefail
-          deploy() {
-          echo "MARK0: function entered"
+          set +x
+          set -euo pipefail
+          export -n TURNSTILE_SECRET_KEY TURNSTILE_SITE_KEY SSH_KEY
+          [[ "$TURNSTILE_SITE_KEY" =~ ^[A-Za-z0-9_-]{12,100}$ &&
+             "$TURNSTILE_SECRET_KEY" =~ ^[A-Za-z0-9_-]{20,200}$ ]] || {
+            echo "Turnstile configuration missing or invalid. Production unchanged."
+            exit 1
+          }
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           [ -n "$SSH_KEY" ] || { echo "DIAG: SSH_DEPLOY_KEY 为空（secret 名或值有问题）"; exit 1; }
           # 清洗粘贴常见杂质：围栏、行首尾空白、空行、CRLF
@@ -82,34 +89,21 @@ jobs:
               --exclude=.wrangler --exclude=output --exclude=设备预览 --exclude='.env*' --exclude='data' --exclude='backups' --exclude='secrets' \
               -czf /tmp/source.tar.gz .
 
-          ssh_opts=(-i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
+          ssh_opts=(-i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
           ssh "${ssh_opts[@]}" "$SERVER" 'mkdir -p /opt/loongjump-website/upload; df -h /opt/loongjump-website'
           scp "${ssh_opts[@]}" /tmp/source.tar.gz /tmp/loongjump-image.tar.gz "$SERVER":/opt/loongjump-website/upload/
 
           # Load the runner-built image, snapshot data, and roll back on failed health checks.
-          ssh "${ssh_opts[@]}" "$SERVER" bash -s -- "$DEPLOY_IMAGE" "$GITHUB_SHA" <<'REMOTE'
+          ssh "${ssh_opts[@]}" "$SERVER" bash -s -- "$DEPLOY_IMAGE" <<'REMOTE'
             set -e
             cd /opt/loongjump-website
             docker load -i upload/loongjump-image.tar.gz
             if [ -d app.new ]; then mv app.new "app.pending-$(date -u +%Y%m%dT%H%M%SZ)"; fi
             mkdir app.new
             tar xzf upload/source.tar.gz -C app.new
-            LOONGJUMP_PREBUILT_IMAGE="$1" LOONGJUMP_EXPECTED_REVISION="$2" bash app.new/server/deploy.sh
           REMOTE
 
+          # Never put credentials in remote command arguments, artifacts or Git.
+          printf '%s\n' "$TURNSTILE_SITE_KEY" "$TURNSTILE_SECRET_KEY" |
+            ssh -T "${ssh_opts[@]}" "$SERVER" "cd /opt/loongjump-website && LOONGJUMP_PREBUILT_IMAGE=$DEPLOY_IMAGE LOONGJUMP_EXPECTED_REVISION=$GITHUB_SHA LOONGJUMP_TURNSTILE_STDIN=1 bash app.new/server/deploy.sh"
           echo "Deploy OK"
-          }
-          echo "MARK-A: about to call deploy function"
-          deploy 2>&1 | tee /tmp/deploy.log
-          echo "MARK-B: deploy function returned"
-
-      - name: Report deploy log to ci-diag branch
-        if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git checkout -B ci-diag
-          { cp /tmp/deploy.log deploy.log 2>/dev/null || echo "deploy.log not found" > deploy.log; }
-          git add deploy.log
-          git commit -m "CI deploy log $(date -u +%FT%TZ)" || true
-          git push origin ci-diag --force
