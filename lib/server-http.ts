@@ -6,7 +6,7 @@ export function isSameOrigin(request: Request) {
   const origin = request.headers.get('origin');
   return origin === new URL(request.url).origin && request.headers.get('sec-fetch-site') !== 'cross-site';
 }
-export async function readSmallJson(request: Request): Promise<unknown> {
+export async function readSmallJson(request: Request, limit = 16000): Promise<unknown> {
   if (!request.headers.get('content-type')?.startsWith('application/json')) throw new Error('Gunakan formulir permintaan di situs.');
   const reader = request.body?.getReader();
   if (!reader) throw new Error('Formulir kosong.');
@@ -17,7 +17,7 @@ export async function readSmallJson(request: Request): Promise<unknown> {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 16000) { await reader.cancel(); throw new Error('Permintaan terlalu panjang.'); }
+      if (size > limit) { await reader.cancel(); throw new Error('Permintaan terlalu panjang.'); }
       chunks.push(value);
     }
   } finally { reader.releaseLock(); }

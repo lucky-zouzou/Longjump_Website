@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { useFormGuard } from './form-guard';
 import { responsiveImage } from '@/lib/images';
 import { useEffect, useState, type SubmitEvent } from 'react';
 type Promotion = {
@@ -36,7 +38,7 @@ const money = (v: number) =>
 export function DailyPromotion({
   onInquiry,
 }: {
-  onInquiry: (id: string, context: string) => void;
+  onInquiry: (id: string | null, context: string) => void;
 }) {
   const [promo, setPromo] = useState<Promotion | null>(null),
     [loaded, setLoaded] = useState(false),
@@ -92,16 +94,31 @@ export function DailyPromotion({
       <div>
         <p className="eyebrow">PILIHAN SPESIAL DARI PABRIK</p>
         <h2 id="promo-heading">
-          {promo?.cadence === 'weekly'
-            ? 'Promo minggu ini.'
-            : 'Promo hari ini.'}
+          {!promo
+            ? 'Harga untuk toko Anda.'
+            : promo.cadence === 'weekly'
+              ? 'Promo minggu ini.'
+              : 'Promo hari ini.'}
         </h2>
-        <p>Satu pilihan istimewa, dengan harga yang lebih bersahabat.</p>
+        <p>
+          {promo
+            ? 'Cek harga per tas dan masa berlaku sebelum menambah stok.'
+            : 'Harga grosir mulai 1 pcs untuk koleksi LOONG JUMP, termasuk saat tidak ada promo.'}
+        </p>
       </div>
       {promo ? (
         <article className="promo-product">
           {promo.image && (
-            <img {...responsiveImage(promo.image, '(max-width: 767px) 90vw, 480px')} alt={promo.product_name} loading="lazy" />
+            // The CMS can reference media outside the build-time image manifest.
+            // oxlint-disable-next-line next/no-img-element
+            <img
+              {...responsiveImage(
+                promo.image,
+                '(max-width: 767px) 90vw, 480px',
+              )}
+              alt={promo.product_name}
+              loading="lazy"
+            />
           )}
           <div>
             <span className="promo-badge">
@@ -139,33 +156,39 @@ export function DailyPromotion({
                 )
               }
             >
-              Tanyakan promo ini ↗
+              Cek stok & ongkir promo ↗
             </button>
           </div>
         </article>
       ) : (
-        <div className="engagement-empty" role="status">
+        <div className="engagement-empty" aria-live="polite">
           <h3>
             {!loaded
               ? 'Memuat pilihan spesial…'
               : error
                 ? 'Promo belum dapat dimuat.'
-                : 'Pilihan spesial berikutnya sedang disiapkan.'}
+                : 'Belum ada promo aktif.'}
           </h3>
           <p>
             {error
               ? 'Silakan coba lagi nanti atau hubungi tim kami.'
-              : 'Sambil menunggu, jelajahi koleksi dan tanyakan harga grosirnya.'}
+              : 'Beri tahu kami model dan kota tujuan untuk mengecek harga, warna, dan ongkir.'}
           </p>
-          <a className="text-link" href="#koleksi">
-            Lihat koleksi ↗
-          </a>
+          <button
+            className="text-link"
+            aria-haspopup="dialog"
+            onClick={() => onInquiry(null, '')}
+          >
+            Minta harga grosir ↗
+          </button>
         </div>
       )}
     </section>
   );
 }
-export function FactoryCommunity() {
+export function FactoryCommunity({ onInquiry }: { onInquiry: () => void }) {
+  const [engaged, setEngaged] = useState(false);
+  const guard = useFormGuard('community', engaged);
   const [rows, setRows] = useState<Feedback[]>([]),
     [more, setMore] = useState(false),
     [offset, setOffset] = useState(0),
@@ -174,30 +197,46 @@ export function FactoryCommunity() {
     [busy, setBusy] = useState(false),
     [result, setResult] = useState(''),
     [error, setError] = useState('');
-  async function load(start = 0) {
+  function load(start: number, signal?: AbortSignal) {
+    return fetch(`/api/public/community?offset=${start}`, {
+      cache: 'no-store',
+      signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw Error();
+        const page = (await response.json()) as {
+          feedback: Feedback[];
+          hasMore: boolean;
+        };
+        if (signal?.aborted) return;
+        setRows((prev) =>
+          start ? [...prev, ...page.feedback] : page.feedback,
+        );
+        setOffset(start + page.feedback.length);
+        setMore(page.hasMore);
+      })
+      .catch(() => {
+        if (!signal?.aborted)
+          setLoadError('Masukan belum dapat dimuat. Silakan coba lagi.');
+      })
+      .finally(() => {
+        if (!signal?.aborted) setLoading(false);
+      });
+  }
+  function loadMore() {
     setLoading(true);
     setLoadError('');
-    try {
-      const r = await fetch(`/api/public/community?offset=${start}`, {
-        cache: 'no-store',
-      });
-      if (!r.ok) throw Error();
-      const d = (await r.json()) as { feedback: Feedback[]; hasMore: boolean };
-      setRows((prev) => (start ? [...prev, ...d.feedback] : d.feedback));
-      setOffset(start + d.feedback.length);
-      setMore(d.hasMore);
-    } catch {
-      setLoadError('Masukan belum dapat dimuat. Silakan coba lagi.');
-    } finally {
-      setLoading(false);
-    }
+    void load(rows.length ? offset : 0);
   }
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(0, controller.signal);
+    return () => controller.abort();
   }, []);
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    setEngaged(true);
+    if (busy || !guard.ready) return;
     const form = event.currentTarget;
     const d = new FormData(form);
     setBusy(true);
@@ -208,6 +247,7 @@ export function FactoryCommunity() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          turnstileToken: guard.token,
           displayName: d.get('displayName'),
           contact: d.get('contact'),
           category: d.get('category'),
@@ -230,6 +270,7 @@ export function FactoryCommunity() {
         `Terima kasih! Nomor masukan Anda: ${data.id}. Tim akan meninjaunya. Masukan hanya ditampilkan jika Anda mengizinkan dan sudah ditinjau.`,
       );
       form.reset();
+      setEngaged(false);
     } catch (e) {
       setError(
         e instanceof Error
@@ -237,31 +278,40 @@ export function FactoryCommunity() {
           : 'Tidak dapat mengirim. Silakan coba lagi.',
       );
     } finally {
+      guard.renew();
       setBusy(false);
     }
   }
   return (
     <section
       className="factory-community section-wrap"
+      data-clarity-mask="true"
       id="komunitas"
       aria-labelledby="community-heading"
     >
       <div className="community-intro">
         <p className="eyebrow">KOMUNITAS PABRIK · LOONG JUMP</p>
         <h2 id="community-heading">
-          Pabrik kami.
+          Ide dari
           <br />
-          Suara Anda.
+          toko Anda.
         </h2>
         <p>
-          Apa yang sudah baik? Apa yang perlu kami perbaiki? Ceritakan
-          pengalaman Anda atau bagikan ide untuk tas berikutnya.
+          Tali bahu lebih lebar, kantong tambahan, atau warna baru? Bagikan
+          usulan untuk koleksi berikutnya. Jangan tulis nomor kontak di kolom
+          publik.
         </p>
         <p>
-          Kritik dan saran sama-sama kami terima. Kiriman ditinjau untuk
-          mencegah spam dan melindungi informasi pribadi. Kiriman di sini bukan
-          ulasan pembelian terverifikasi.
+          Kiriman ditinjau sebelum ditampilkan dan bukan ulasan pembelian
+          terverifikasi.
         </p>
+        <button
+          className="text-link"
+          onClick={onInquiry}
+          aria-haspopup="dialog"
+        >
+          Tanya harga secara pribadi ↗
+        </button>
       </div>
       <div className="community-grid">
         <form onSubmit={submit} className="feedback-form">
@@ -269,10 +319,12 @@ export function FactoryCommunity() {
           <label>
             Nama tampilan / nama samaran
             <input
+              onFocus={() => setEngaged(true)}
+              onChange={() => setEngaged(true)}
               name="displayName"
               maxLength={60}
               required
-              autoComplete="nickname"
+              autoComplete="off"
             />
           </label>
           <label>
@@ -288,6 +340,7 @@ export function FactoryCommunity() {
           <label>
             Masukan Anda
             <textarea
+              onFocus={() => setEngaged(true)}
               name="message"
               required
               minLength={10}
@@ -314,7 +367,16 @@ export function FactoryCommunity() {
             <input type="checkbox" name="consent" required />
             <span>
               Saya setuju masukan dan kontak saya diproses untuk tindak lanjut
-              sesuai <a href="/privasi">kebijakan privasi</a>.
+              sesuai{' '}
+              <Link
+                href="/privasi"
+                prefetch={false}
+                target="_blank"
+                rel="noreferrer"
+              >
+                kebijakan privasi
+              </Link>
+              .
             </span>
           </label>
           <label className="feedback-check">
@@ -325,26 +387,27 @@ export function FactoryCommunity() {
               tim pabrik.
             </span>
           </label>
-          <button className="button button-primary" disabled={busy}>
+          {guard.field}
+          <button
+            className="button button-primary"
+            disabled={busy || (engaged && !guard.ready)}
+          >
             {busy ? 'Mengirim…' : 'Kirim masukan ↗'}
           </button>
           {error && <p role="alert">{error}</p>}
-          {result && <p role="status">{result}</p>}
+          {result && <p aria-live="polite">{result}</p>}
         </form>
         <div className="community-feed">
           <h3>Dari komunitas</h3>
           {loadError ? (
-            <div role="status">
+            <div aria-live="polite">
               <p>{loadError}</p>
-              <button
-                onClick={() => load(rows.length ? offset : 0)}
-                disabled={loading}
-              >
+              <button onClick={loadMore} disabled={loading}>
                 Coba lagi
               </button>
             </div>
           ) : !rows.length ? (
-            <p role="status">
+            <p aria-live="polite">
               {loading
                 ? 'Memuat masukan…'
                 : 'Belum ada masukan yang dipublikasikan. Jadilah yang pertama berbagi.'}
@@ -370,11 +433,7 @@ export function FactoryCommunity() {
             </article>
           ))}
           {more && (
-            <button
-              className="text-link"
-              disabled={loading}
-              onClick={() => load(offset)}
-            >
+            <button className="text-link" disabled={loading} onClick={loadMore}>
               {loading ? 'Memuat…' : 'Lihat masukan lainnya ↓'}
             </button>
           )}

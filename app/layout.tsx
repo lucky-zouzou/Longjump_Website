@@ -10,6 +10,9 @@ import './engagement.css';
 import './lead-capture.css';
 import './showroom.css';
 import { AnalyticsConsent } from '@/components/operations-public';
+import { publicMeasurement } from '@/server/measurement.mjs';
+import { publicTurnstileKey } from '@/server/turnstile.mjs';
+import './measurement.css';
 import { siteUrl } from '@/lib/seo';
 export const viewport: Viewport = {
   width: 'device-width',
@@ -29,9 +32,17 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const { verification, projectId, maskedAdUrls } = publicMeasurement();
+  const turnstileKey = publicTurnstileKey();
   return (
     <html lang="id">
       <head>
+        {verification && (
+          <meta name="google-site-verification" content={verification} />
+        )}
+        {turnstileKey && (
+          <meta name="lj-turnstile-sitekey" content={turnstileKey} />
+        )}
         {/* oxlint-disable-next-line next/next-script-for-ga -- Keep the existing head bootstrap before hydration on the self-hosted Vinext server. */}
         <script
           id="google-tag-manager"
@@ -51,7 +62,7 @@ export default function RootLayout({
           />
         </noscript>
         {children}
-        <AnalyticsConsent />
+        <AnalyticsConsent projectId={projectId} maskedAdUrls={maskedAdUrls} />
       </body>
     </html>
   );

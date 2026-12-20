@@ -4,9 +4,19 @@
 
 import Link from 'next/link';
 import { MessagesSquare } from 'lucide-react';
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useEffect, useLayoutEffect, useState, type SubmitEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import { getWhatsAppUrl, siteConfig } from '@/lib/site-content';
+import {
+  browserOptOut,
+  clarityKey,
+  consentKey,
+  isStorefront,
+  readConsent,
+  saveConsent,
+  syncClarity,
+} from './clarity-events';
+import { browserRequestId } from '@/lib/browser-request';
 
 export type PublicSettings = {
   chatStyle: 'bubble' | 'panel' | 'minimal';
@@ -29,7 +39,8 @@ export type PublicContent = {
 export type PublicData = { content: PublicContent[]; settings: PublicSettings };
 export function getAnalyticsSession() {
   try {
-    if (localStorage.getItem('lj.analytics.consent') !== 'yes') return '';
+    if (browserOptOut() || localStorage.getItem(consentKey) !== 'yes')
+      return '';
     const saved = JSON.parse(
       sessionStorage.getItem('lj.analytics.session') || 'null',
     );
@@ -38,31 +49,65 @@ export function getAnalyticsSession() {
     return '';
   }
 }
-export function AnalyticsConsent() {
+export function AnalyticsConsent({
+  projectId = '',
+  maskedAdUrls = false,
+}: {
+  projectId?: string;
+  maskedAdUrls?: boolean;
+}) {
   const pathname = usePathname();
-  const [consent, setConsent] = useState<string | null>('loading');
-  // Device consent is read after hydration; never read browser storage during SSR.
+  const storefront = isStorefront(pathname);
+  const withClarity = !!projectId;
+  const [consent, setConsent] = useState<
+    ReturnType<typeof readConsent> | 'loading'
+  >('loading');
+  const [editing, setEditing] = useState(false);
+
+  // Read per-device preferences after hydration. Also catch a withdrawal in
+  // another tab and a page restored by the browser's back/forward cache.
   /* oxlint-disable react/react-compiler */
-  useEffect(() => {
-    try {
-      setConsent(localStorage.getItem('lj.analytics.consent'));
-    } catch {
-      setConsent('no');
+  useLayoutEffect(() => {
+    function refresh() {
+      const value = readConsent(withClarity);
+      setConsent(value);
+      syncClarity(projectId, storefront && value === 'both', maskedAdUrls);
+      if (value !== 'both' && value !== 'internal') {
+        try {
+          sessionStorage.removeItem('lj.analytics.session');
+        } catch {}
+      }
     }
-  }, []);
+    function storage(event: StorageEvent) {
+      if (
+        event.key === null ||
+        event.key === consentKey ||
+        event.key === clarityKey
+      )
+        refresh();
+    }
+    refresh();
+    window.addEventListener('storage', storage);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('hashchange', refresh);
+    window.addEventListener('popstate', refresh);
+    return () => {
+      window.removeEventListener('storage', storage);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('hashchange', refresh);
+      window.removeEventListener('popstate', refresh);
+    };
+  }, [pathname, withClarity, projectId, storefront, maskedAdUrls]);
   /* oxlint-enable react/react-compiler */
+  const collecting =
+    storefront && (consent === 'internal' || consent === 'both');
   useEffect(() => {
-    if (
-      consent !== 'yes' ||
-      /^\/(manage|sales|signin|signout)/.test(pathname) ||
-      navigator.doNotTrack === '1' ||
-      (navigator as Navigator & { globalPrivacyControl?: boolean })
-        .globalPrivacyControl
-    )
-      return;
+    if (!collecting || browserOptOut()) return;
     let session = getAnalyticsSession();
-    if (!session) session = crypto.randomUUID();
+    let id: string;
     try {
+      if (!session) session = browserRequestId();
+      id = browserRequestId();
       sessionStorage.setItem(
         'lj.analytics.session',
         JSON.stringify({ id: session, at: Date.now() }),
@@ -70,14 +115,18 @@ export function AnalyticsConsent() {
     } catch {
       return;
     }
-    const id = crypto.randomUUID();
+    let referrer = '';
+    try {
+      referrer = new URL(document.referrer).origin;
+    } catch {}
+    const source = new URLSearchParams(location.search).get('utm_source') || '';
     const payload = {
       consent: true,
       session,
       id,
       path: pathname,
-      referrer: document.referrer,
-      campaign: new URLSearchParams(location.search).get('utm_source') || '',
+      referrer,
+      campaign: /^[a-z][a-z0-9._-]{0,79}$/i.test(source) ? source : '',
     };
     const send = (engaged = false) =>
       fetch('/api/public/analytics', {
@@ -91,32 +140,64 @@ export function AnalyticsConsent() {
       if (document.visibilityState === 'visible') void send(true);
     }, 10000);
     return () => clearTimeout(timer);
-  }, [consent, pathname]);
-  function choose(value: string) {
-    try {
-      localStorage.setItem('lj.analytics.consent', value);
-      if (value !== 'yes') sessionStorage.removeItem('lj.analytics.session');
-    } catch {}
-    setConsent(value);
+  }, [collecting, pathname]);
+
+  function choose(value: 'no' | 'internal' | 'both') {
+    const saved = saveConsent(value, withClarity);
+    syncClarity(projectId, saved === 'both', maskedAdUrls);
+    if (saved === 'no') {
+      try {
+        sessionStorage.removeItem('lj.analytics.session');
+      } catch {}
+    }
+    setConsent(saved);
+    setEditing(false);
   }
-  if (
-    /^\/(manage|sales|signin|signout)/.test(pathname) ||
-    consent === 'loading'
-  )
-    return null;
-  return consent === null ? (
-    <aside className="analytics-consent" aria-label="Pilihan statistik">
+  if (!storefront || consent === 'loading') return null;
+  if (consent === 'browser') {
+    return (
+      <p className="analytics-preference">
+        Statistik dinonaktifkan sesuai pengaturan privasi browser Anda.
+      </p>
+    );
+  }
+  return consent === null || editing ? (
+    <aside
+      className="analytics-consent"
+      data-clarity-enabled={withClarity || undefined}
+      aria-label="Pilihan statistik"
+    >
       <p>
-        Izinkan statistik kunjungan internal tanpa menyimpan IP lengkap atau isi formulir?{' '}
-        <Link href="/privasi" prefetch={false}>Privasi & pengukuran iklan Google</Link>
+        {withClarity
+          ? 'Boleh kami memakai statistik internal dan Microsoft Clarity (cookie, peta klik, dan rekaman sesi dengan isian disamarkan)?'
+          : 'Izinkan statistik kunjungan internal tanpa menyimpan IP lengkap atau isi formulir?'}{' '}
+        <Link href="/privasi" prefetch={false}>
+          Privasi & pengukuran iklan Google
+        </Link>
       </p>
       <div>
-        <button onClick={() => choose('no')}>Tidak</button>
-        <button onClick={() => choose('yes')}>Izinkan statistik</button>
+        <button type="button" onClick={() => choose('no')}>
+          Tolak
+        </button>
+        {withClarity && (
+          <button type="button" onClick={() => choose('internal')}>
+            Hanya internal
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => choose(withClarity ? 'both' : 'internal')}
+        >
+          {withClarity ? 'Izinkan keduanya' : 'Izinkan statistik'}
+        </button>
       </div>
     </aside>
   ) : (
-    <button className="analytics-preference" onClick={() => setConsent(null)}>
+    <button
+      className="analytics-preference"
+      type="button"
+      onClick={() => setEditing(true)}
+    >
       Preferensi privasi
     </button>
   );
@@ -240,11 +321,12 @@ export function CustomerChat({
         aria-controls="customer-chat-panel"
         onClick={() => setOpen(!open)}
       >
-        {docked && !open && <MessagesSquare size={19} aria-hidden="true"/>}
+        {docked && !open && <MessagesSquare size={19} aria-hidden="true" />}
         {open ? '× Tutup' : docked ? 'Chat' : settings.chatTitle}
       </button>
       {open && (
         <section
+          data-clarity-mask="true"
           id="customer-chat-panel"
           className="chat-panel"
           aria-label="Layanan pelanggan"

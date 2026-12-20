@@ -26,12 +26,18 @@ export function leadFilter(user, params) {
   const where = [],
     args = [],
     scope = params.get('scope'),
+    topic = params.get('topic'),
     status = params.get('status');
   if (!managers(user) || scope === 'mine') {
     where.push('assignee=?');
     args.push(user.id);
   }
   if (scope === 'pool' && managers(user)) where.push('assignee IS NULL');
+  if (topic) {
+    if (!['Grosir', 'OEM & Custom'].includes(topic)) fail(400, '选项无效');
+    where.push('topic=?');
+    args.push(topic);
+  }
   if (status) {
     if (!['new', 'contacted', 'quoted', 'closed'].includes(status))
       fail(400, '选项无效');
@@ -103,13 +109,27 @@ function imagesFrom(input = []) {
   });
 }
 
-function noteImages(db, noteId) {
+// Only return attachment metadata after the current lead assignment was checked.
+function imageList(db, parentId, oem = false) {
+  const endpoint = oem ? 'oem-reference' : 'note-image';
   return db
     .prepare(
-      'SELECT id,filename,mime,size,position FROM ops_note_images WHERE note_id=? ORDER BY position',
+      oem
+        ? 'SELECT id,filename,mime,size,position FROM oem_reference_images WHERE inquiry_id=? ORDER BY position'
+        : 'SELECT id,filename,mime,size,position FROM ops_note_images WHERE note_id=? ORDER BY position',
     )
-    .all(noteId)
-    .map((image) => ({ ...image, url: `/api/ops/note-image?id=${image.id}` }));
+    .all(parentId)
+    .map((image) => ({
+      ...image,
+      url: `/api/ops/${endpoint}?id=${encodeURIComponent(image.id)}`,
+    }));
+}
+
+function embeddedImage(image) {
+  return {
+    name: image.filename,
+    src: `data:${image.mime};base64,${Buffer.from(image.data).toString('base64')}`,
+  };
 }
 
 export function handleFollowups({
@@ -122,16 +142,24 @@ export function handleFollowups({
   transaction,
   audit,
 }) {
-  if (url.pathname === '/api/ops/note-image' && method === 'GET') {
+  const oem = url.pathname === '/api/ops/oem-reference';
+  if (oem || url.pathname === '/api/ops/note-image') {
+    if (method !== 'GET') fail(405, 'Method not allowed');
     const image = db
       .prepare(
-        'SELECT i.id,n.inquiry_id FROM ops_note_images i JOIN ops_notes n ON n.id=i.note_id WHERE i.id=?',
+        oem
+          ? 'SELECT id,inquiry_id FROM oem_reference_images WHERE id=?'
+          : 'SELECT i.id,n.inquiry_id FROM ops_note_images i JOIN ops_notes n ON n.id=i.note_id WHERE i.id=?',
       )
       .get(text(url.searchParams.get('id'), 80, true));
     if (!image) fail(404, '图片不存在');
     canLead(db, user, image.inquiry_id);
     const stored = db
-      .prepare('SELECT mime,data FROM ops_note_images WHERE id=?')
+      .prepare(
+        oem
+          ? 'SELECT mime,data FROM oem_reference_images WHERE id=?'
+          : 'SELECT mime,data FROM ops_note_images WHERE id=?',
+      )
       .get(image.id);
     return new Response(stored.data, {
       headers: {
@@ -141,6 +169,8 @@ export function handleFollowups({
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'",
         'Content-Disposition': 'inline',
+        'Cross-Origin-Resource-Policy': 'same-origin',
+        'X-Robots-Tag': 'noindex, nofollow',
       },
     });
   }
@@ -163,7 +193,8 @@ export function handleFollowups({
         .prepare('SELECT COUNT(*) total FROM ops_notes WHERE inquiry_id=?')
         .get(id).total;
       return json({
-        notes: notes.map((n) => ({ ...n, images: noteImages(db, n.id) })),
+        oemImages: offset === 0 ? imageList(db, id, true) : undefined,
+        notes: notes.map((n) => ({ ...n, images: imageList(db, n.id) })),
         total,
         hasMore: offset + notes.length < total,
       });
@@ -237,18 +268,26 @@ export function handleFollowups({
     if (leads.length > 200)
       fail(413, '一次最多导出 200 条询盘，请先筛选后重试');
     // Check the total before reading blobs; never silently omit records or images.
-    const stats = leads.map((l) =>
-      db
-        .prepare(
-          'SELECT COALESCE(SUM(size),0) bytes FROM ops_note_images WHERE note_id IN (SELECT id FROM ops_notes WHERE inquiry_id=?)',
-        )
-        .get(l.id),
+    const imageBytes = db.prepare(
+      `SELECT
+         (SELECT COALESCE(SUM(size),0) FROM ops_note_images
+          WHERE note_id IN (SELECT id FROM ops_notes WHERE inquiry_id=?)) +
+         (SELECT COALESCE(SUM(size),0) FROM oem_reference_images
+          WHERE inquiry_id=?) AS bytes`,
     );
-    if (stats.reduce((sum, row) => sum + row.bytes, 0) > 48 * 1024 * 1024)
-      fail(413, '报告图片较多，请缩小筛选范围或单独导出客户');
+    let totalBytes = 0;
+    for (const lead of leads) {
+      totalBytes += imageBytes.get(lead.id, lead.id).bytes;
+      if (totalBytes > 48 * 1024 * 1024)
+        fail(413, '报告图片较多，请缩小筛选范围或单独导出客户');
+    }
+    const referenceImages = db.prepare(
+      'SELECT filename,mime,data FROM oem_reference_images WHERE inquiry_id=? ORDER BY position',
+    );
     const report = leads.map((l) => ({
       ...l,
       details: JSON.parse(l.payload),
+      oemImages: referenceImages.all(l.id).map(embeddedImage),
       owner:
         db
           .prepare('SELECT name FROM local_accounts WHERE user_id=?')
@@ -265,10 +304,7 @@ export function handleFollowups({
               'SELECT filename,mime,data FROM ops_note_images WHERE note_id=? ORDER BY position',
             )
             .all(n.id)
-            .map((i) => ({
-              name: i.filename,
-              src: `data:${i.mime};base64,${Buffer.from(i.data).toString('base64')}`,
-            })),
+            .map(embeddedImage),
         })),
     }));
     const language = url.searchParams.get('lang') === 'id' ? 'id' : 'zh-CN';

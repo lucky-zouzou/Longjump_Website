@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, CirclePlay } from 'lucide-react';
 import {
   Dialog,
@@ -92,6 +92,29 @@ export function ProcessVideos({ onInquiry }: { onInquiry: () => void }) {
 }
 
 export function FactoryGallery({ onInquiry }: { onInquiry: () => void }) {
+  const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // preload="none" suppresses the video, but browsers still fetch its poster.
+    const videos = grid.current?.querySelectorAll<HTMLVideoElement>('video[data-poster]');
+    if (!videos?.length) return;
+    const showPoster = (video: HTMLVideoElement) => {
+      if (video.dataset.poster && video.paused && !video.currentTime)
+        video.poster = video.dataset.poster;
+    };
+    if (typeof IntersectionObserver === 'undefined') {
+      videos.forEach(showPoster);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !(target instanceof HTMLVideoElement)) continue;
+        observer.unobserve(target);
+        showPoster(target);
+      }
+    }, { rootMargin: '480px 0px' });
+    videos.forEach((video) => observer.observe(video));
+    return () => observer.disconnect();
+  }, []);
   return (
     <section
       className="factory-section section-wrap"
@@ -102,16 +125,14 @@ export function FactoryGallery({ onInquiry }: { onInquiry: () => void }) {
         <div>
           <p className="eyebrow">PABRIK SENDIRI · SLEMAN, YOGYAKARTA</p>
           <h2 id="factory-heading">
-            Dekat pabriknya.
-            <br />
-            Dekat mitranya.
+            Ahli pembuatan tas di dekat Anda.
           </h2>
         </div>
         <div className="factory-intro">
           <p>
-            Pabrik LOONG JUMP di {siteConfig.factoryLocation} dikelola oleh{' '}
-            {siteConfig.factoryCompanyName}. Untuk grosir dan pengembangan
-            koleksi OEM, hubungi tim penjualan {siteConfig.salesCompanyName}.
+            {siteConfig.factoryCompanyName} mengelola pabrik LOONG JUMP di {siteConfig.factoryLocation}.
+            Tim penjualan {siteConfig.salesCompanyName} membantu Anda membandingkan
+            model, memeriksa stok, atau membahas desain OEM.
           </p>
           <button className="text-link" onClick={onInquiry}>
             Minta Penawaran Pabrik <ArrowUpRight size={17} />
@@ -161,9 +182,9 @@ export function FactoryGallery({ onInquiry }: { onInquiry: () => void }) {
               BALIK TAS
             </p>
             <h3>
-              Setiap detail,
+              Dari potongan bahan
               <br />
-              <em>punya cerita.</em>
+              <em>hingga bentuk tas.</em>
             </h3>
           </div>
           <p>
@@ -174,7 +195,7 @@ export function FactoryGallery({ onInquiry }: { onInquiry: () => void }) {
         <p className="craft-source-note">
           REFERENSI PROSES PRODUKSI · {processNote}
         </p>
-        <div className="craft-film-grid">
+        <div className="craft-film-grid" ref={grid}>
           {films.map((film) => (
             <figure
               className={`craft-film craft-film-${film.number}`}
@@ -186,7 +207,7 @@ export function FactoryGallery({ onInquiry }: { onInquiry: () => void }) {
                   playsInline
                   muted
                   preload="none"
-                  poster={
+                  data-poster={
                     responsiveImage(`/images/craft/${film.id}.webp`, '100vw')
                       .src
                   }
@@ -211,7 +232,7 @@ export function FactoryGallery({ onInquiry }: { onInquiry: () => void }) {
           ))}
         </div>
         <div className="craft-endnote">
-          <p>Dari ide Anda, menuju koleksi berikutnya.</p>
+          <p>Ingin membandingkan bahan atau detail jahitan sebelum memesan?</p>
           <button className="text-link" onClick={onInquiry}>
             Diskusikan kebutuhan Anda <ArrowUpRight size={17} />
           </button>

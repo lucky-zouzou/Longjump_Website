@@ -33,7 +33,9 @@ jobs:
       - run: node --test scripts/check-followups.mjs
       - run: node scripts/check-admin-i18n.mjs
       - run: node scripts/check-engagement.mjs
+      - run: node --test scripts/check-measurement.mjs scripts/check-oem-desk.mjs
       - run: pnpm build:server
+      - run: node scripts/check-oem-intake.mjs
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: validate

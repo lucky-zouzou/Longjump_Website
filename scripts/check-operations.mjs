@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { openDatabase, migrate } from '../server/storage.mjs';
 import { setAccount } from '../server/accounts.mjs';
+import { syncEnvelope } from '../server/admin-inquiry-sync.mjs';
 import {createBackup,verifyBackup} from '../server/backup.mjs';
 import {
   initializeOperations,
@@ -95,6 +96,24 @@ try {
       403,
     );
   });
+  await test('compact homepage and campaign views retain settings without retransmitting the product list', async () => {
+    db.exec('SAVEPOINT compact');
+    try {
+      for (const kind of ['news', 'banner', 'video', 'image']) {
+        db.prepare(`INSERT INTO ops_content(id,kind,title,body,state,updated_at)
+           VALUES(?,?,?,'Test content','published',?)`)
+          .run('test-' + kind, kind, kind, new Date().toISOString());
+      }
+      const read = async (suffix) => (await call('public/content' + suffix, 'GET', null, null)).body;
+      const full = await read(''), homepage = await read('?view=storefront'), promo = await read('?view=settings');
+      assert.equal(full.content.filter(c => c.kind === 'product').length, 50);
+      assert.deepEqual(homepage.content, full.content.filter(c => c.kind !== 'product'));
+      assert.equal(homepage.content.length, 4);
+      assert.deepEqual(homepage.settings, full.settings);
+      assert.deepEqual(promo, { ...full, content: [] });
+      assert.deepEqual(await read('?view=other'), full);
+    } finally { db.exec('ROLLBACK TO compact; RELEASE compact'); }
+  });
   await test('team creates accounts and round-robin only selects active sales', async () => {
     for (const [id, role] of [
       ['s1', 'sales'],
@@ -167,6 +186,35 @@ try {
       ).status,
       400,
     );
+  });
+  await test('50-row inbox joins sync details once, including rows missing from the queue, with scope and pagination intact', async () => {
+    db.exec('SAVEPOINT inbox');
+    try {
+      for (let i = 0; i < 51; i++) lead('inbox-benchmark-' + i);
+      const statements = [];
+      const observed = {prepare(sql) { statements.push(sql); return db.prepare(sql); }};
+      const path = 'ops/leads?q=inbox-benchmark&status=new';
+      const page = (await call(path, 'GET', null, owner, {db: observed})).body;
+      assert.equal(page.total, 51);
+      assert.equal(page.leads.length, 50);
+      assert.equal(page.hasMore, true);
+      assert.equal(statements.filter(sql => sql.includes('admin_inquiry_outbox')).length, 1);
+      assert.equal(statements.length, 3); // member + page + filtered count
+      const item = page.leads[0];
+      assert.deepEqual(Object.keys(item.adminSync).sort(),
+        ['attempts', 'delivered_at', 'delivered_generation', 'generation', 'last_error']);
+      for (const k of ['payload', 'request_key', 'payload_hash', 'session_id', 'message_json', 'generation'])
+        assert.ok(!(k in item));
+      const next = (await call(path + '&offset=50')).body;
+      assert.equal(next.leads.length, 1);
+      assert.ok(!page.leads.some(l => l.id === next.leads[0].id));
+      const mine = (await call(path, 'GET', null, {id:'s1'})).body;
+      assert.ok(mine.leads.length && mine.leads.every(l => l.assignee === 's1'));
+      db.prepare('DELETE FROM admin_inquiry_outbox WHERE inquiry_id=?').run(item.id);
+      const missing = (await call(path)).body.leads.find(l => l.id === item.id);
+      assert.ok(missing);
+      assert.equal(missing.adminSync, undefined);
+    } finally { db.exec('ROLLBACK TO inbox; RELEASE inbox'); }
   });
   await test('concurrent lead updates preserve the first writer', async () => {
     const l = lead();
@@ -327,6 +375,8 @@ try {
       country: 'Indonesia',
     });
     assert.equal(r.status, 201);
+    const manual = db.prepare('SELECT * FROM inquiries WHERE id=?').get(r.body.id);
+    assert.equal(syncEnvelope(manual, 'test').details.country, 'Indonesia');
     assert.equal(
       (
         await call('ops/notes', 'POST', {

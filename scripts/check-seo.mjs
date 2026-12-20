@@ -27,10 +27,16 @@ for (const benefit of ['Toko Pabrik', 'Pemesanan tas OEM', 'Ambil di toko', 'Pen
 }
 const factoryHero = content.slice(content.indexOf('id="home"'), content.indexOf('id="koleksi"'));
 const heroText = factoryHero.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ');
-for (const fact of ['Tas grosir dari pabrik kami.', 'Harga grosir mulai 1 pcs.', 'Sleman, Yogyakarta', '1.000 m² Pabrik sendiri', '35 tahun Pengalaman tim teknis', '300+ Toko yang dilayani', 'Lihat proses produksi', 'Ilustrasi AI']) {
+for (const fact of ['Tas grosir mulai 1 pcs.', 'Toko Pabrik', 'Via WhatsApp atau email', 'Tidak wajib beli', 'Sleman, Yogyakarta', '1.000 m² Pabrik sendiri', '35 tahun Pengalaman tim teknis', '300+ Toko yang dilayani', 'Lihat proses produksi', 'Ilustrasi AI']) {
   assert.ok(heroText.includes(fact), `Factory hero: ${fact}`);
 }
 assert.doesNotMatch(factoryHero, /<video\b/, 'Load the film only when a visitor opens the player');
+const films = [...home.matchAll(/<video\b[^>]*\sdata-poster="([^"]+)"[^>]*>/g)];
+assert.equal(films.length, 3, 'Three workshop posters are deferred until their cards approach the viewport');
+for (const [video] of films) {
+  assert.doesNotMatch(video, /\sposter="/, 'Do not download offscreen posters in initial HTML');
+  assert.match(video, /preload="none"/);
+}
 const collection = home.indexOf('id="koleksi"');
 assert.ok(collection > 0 && collection < home.indexOf('id="promo"') && collection < home.indexOf('id="komunitas"'));
 assert.match(home, /Minta Katalog &amp; Harga/);

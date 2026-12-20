@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import ts from 'typescript';
+import { browserRequestId, pendingInquiry } from '../lib/browser-request.ts';
 
 // Exercise the actual TypeScript helpers without a browser or added dependencies.
 function moduleUrl(source) {
@@ -86,9 +87,10 @@ console.log('Checks passed: sales WhatsApp recipient and encoded messages, phone
 
 // Fast wholesale requests retain qualification and retry safety without optional details.
 const inquiryUrl = moduleUrl(inquirySource);
+const oemUrl = moduleUrl(await readFile(new URL('../lib/oem-brief.ts', import.meta.url), 'utf8'));
 const validationSource = (await readFile(new URL('../lib/lead-validation.ts', import.meta.url), 'utf8'))
-  .replace("'./site-content'", JSON.stringify(contentUrl)).replace("'./inquiry'", JSON.stringify(inquiryUrl));
-const { validateLead } = await import(moduleUrl(validationSource));
+  .replace("'./site-content'", JSON.stringify(contentUrl)).replace("'./inquiry'", JSON.stringify(inquiryUrl)).replace("'./oem-brief'", JSON.stringify(oemUrl));
+const { validateLead, requestKeyPattern, isValidContact } = await import(moduleUrl(validationSource));
 const { normalizeWhatsApp } = await import(inquiryUrl);
 for (const input of ['0812 3456 7890', '6281234567890', '+62 (812) 3456-7890', '81234567890']) assert.equal(normalizeWhatsApp(input), '+6281234567890');
 assert.equal(normalizeWhatsApp('+60 12-345 6789'), '+60123456789');
@@ -108,3 +110,53 @@ assert.equal(validateLead({ ...quick, topic: 'OEM & Custom', note: 'Tas dengan l
 assert.equal(validateLead({ ...quick, company: 'Toko Lokal', buyerType: 'Butik / toko', items: [{ productId: products[0].id, quantity: '24' }] }).details.items[0].quantity, '24');
 assert.throws(() => validateLead(quick, products, [{ id: 'material', label: 'Material', required: true }]));
 console.log('Checks passed: quick catalog leads, normalized Indonesian WhatsApp, foreign contacts, required fields/consent, configurable required fields, store qualification and OEM separation.');
+
+// Old WebViews without randomUUID must still produce valid request keys.
+const legacy = { getRandomValues: crypto.getRandomValues.bind(crypto) };
+const legacyKeys = new Set(Array.from({ length: 100 }, () => browserRequestId(legacy)));
+assert.equal(legacyKeys.size, 100);
+for (const key of legacyKeys) assert.match(key, requestKeyPattern);
+const pending = pendingInquiry(null, { ...quick, analyticsSession: 'expired' });
+assert.match(pending.key, requestKeyPattern);
+assert.equal(pendingInquiry(pending, { ...quick, analyticsSession: '' }).key, pending.key);
+assert.equal(pendingInquiry(pending, { ...quick, analyticsSession: 'new' }).key, pending.key);
+assert.notEqual(pendingInquiry(pending, { ...quick, city: 'Semarang' }).key, pending.key);
+assert.notEqual(pendingInquiry(null, quick).key, pending.key);
+assert.equal(isValidContact('WhatsApp', normalizeWhatsApp('0812-3456-7890')), true);
+assert.equal(isValidContact('WhatsApp', '1-2--(3)'), false);
+assert.equal(isValidContact('Email', 'nama@toko'), false);
+assert.equal(isValidContact('Email', 'nama@toko.id'), true);
+console.log('Checks passed: WebView fallback, session-independent retries, edited requests and contact format.');
+
+// OEM v2 accepts the previous text-only form and canonicalizes optional fields.
+const { formatOemBrief, oemChoices } = await import(oemUrl);
+const project = { ...quick, topic: 'OEM & Custom', note: 'Tote kanvas dengan logo bordir', quantity: '100', timeline: 'Mei' };
+const brief = { bagType: 'Tote bag', projectStage: 'Desain sendiri', sample: 'Ingin sampel', budgetIdr: '150.000' };
+const projectDetails = (oem) => validateLead({ ...project, oem }, products).details;
+assert.deepEqual(projectDetails({}), projectDetails(undefined));
+assert.deepEqual(projectDetails({ sample: '', budgetIdr: '' }), projectDetails(undefined));
+assert.equal(formatOemBrief(projectDetails(undefined).oem), '');
+assert.equal(projectDetails(brief).oem.budgetIdr, '150000');
+assert.deepEqual(projectDetails({ ...brief, budgetIdr: '150000' }), projectDetails(brief));
+assert.equal(projectDetails(brief).note, project.note);
+assert.match(formatOemBrief(projectDetails(brief).oem), /Anggaran per tas: Rp150\.000/);
+for (const [field, { options }] of Object.entries(oemChoices)) {
+  for (const option of options) {
+    const result = projectDetails({ [field]: option }).oem;
+    assert.deepEqual(result, { [field]: option });
+    assert.ok(formatOemBrief(result).includes(option));
+  }
+}
+for (const budgetIdr of [false, null, 1, '0', '0.00', '00123', '150,000', '12.34', '1.0000', '9999999999', '-1', '1e5'])
+  assert.throws(() => projectDetails({ budgetIdr }));
+for (const bad of [null, [], '', { anything: 'ignored' }, { bagType: 5 }, { sample: 'approved' }, { projectStage: [] }])
+  assert.throws(() => projectDetails(bad));
+assert.throws(() => validateLead({ ...quick, oem: brief }));
+assert.throws(() => validateLead({ ...quick, oemImages: [] }));
+assert.throws(() => validateLead({ ...project, oem: brief, note: 'short' }));
+const withImage = { ...project, oem: brief, oemImages: [{ name: 'referensi-1.jpg', base64: 'AAAA' }] };
+assert.ok(!('oemImages' in validateLead(withImage).details));
+const uploadKey = pendingInquiry(null, withImage);
+assert.equal(pendingInquiry(uploadKey, withImage).key, uploadKey.key);
+assert.notEqual(pendingInquiry(uploadKey, { ...withImage, oemImages: [] }).key, uploadKey.key);
+console.log('Checks passed: structured OEM details, budget formatting, existing text-only submissions, topic separation and image retry keys.');

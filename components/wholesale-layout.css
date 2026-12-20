@@ -1,0 +1,367 @@
+.wholesale-guide {
+  --primary: #104c39;
+  --foreground: #182f27;
+  --muted-foreground: #53645c;
+  --border: #dedfd8;
+  color: var(--foreground);
+  background: #fffef9;
+  width: min(89%, 1280px);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+.wholesale-guide > header,
+.wholesale-guide > header nav,
+.guide-next,
+.guide-contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.wholesale-guide > header {
+  min-height: 82px;
+  border-bottom: 1px solid var(--border);
+}
+
+.wholesale-guide .brand-logo-image {
+  width: 136px;
+  margin-left: -18px;
+  mix-blend-mode: multiply;
+}
+
+.wholesale-guide > header nav {
+  gap: clamp(20px, 3vw, 48px);
+  font-size: 14px;
+}
+
+.wholesale-guide > header nav a,
+.wholesale-guide .guide-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+}
+
+.wholesale-guide > header nav a:is(:hover, [aria-current]),
+.wholesale-guide .guide-link:hover,
+.guide-models a:hover h3,
+.wholesale-guide > footer a {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+}
+
+.wholesale-guide .guide-link {
+  font-size: 14px;
+  color: var(--primary);
+}
+
+.guide-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(34px, 7vw, 112px);
+  padding-block: clamp(36px, 5vw, 82px);
+}
+
+.guide-split > div {
+  min-width: 0;
+}
+
+.guide-split.guide-reference {
+  display: block;
+  max-width: 690px;
+  margin-inline: auto;
+}
+
+.guide-overline,
+.guide-columns > div > span,
+.guide-models span {
+  display: block;
+  color: var(--primary);
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  line-height: 1.55;
+}
+
+.wholesale-guide :is(h1, h2, h3),
+.guide-price {
+  font-family: var(--font-editorial);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.wholesale-guide h1 {
+  font-size: clamp(42px, 4.7vw, 72px);
+  line-height: 1.03;
+  margin-block: 16px 22px;
+}
+
+.wholesale-guide h1 em {
+  display: block;
+  color: var(--primary);
+  font-style: italic;
+}
+
+.guide-price {
+  font-size: clamp(22px, 2vw, 30px);
+  line-height: 1.22;
+  color: var(--primary);
+  margin-bottom: 12px;
+}
+
+.guide-intro,
+.guide-description,
+.guide-columns p,
+.guide-contact p,
+.guide-restock p {
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1.68;
+  text-wrap: pretty;
+}
+
+.guide-intro {
+  max-width: 54ch;
+  margin-bottom: 25px;
+}
+.guide-description {
+  margin-top: 15px;
+  white-space: pre-wrap;
+}
+.guide-hint,
+.guide-service figcaption {
+  margin: 11px 0 6px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  max-width: 55ch;
+}
+
+.guide-service figure img {
+  width: 100%;
+  aspect-ratio: 5/4;
+  object-fit: cover;
+}
+
+.guide-service figcaption {
+  font-size: 12px;
+  max-width: none;
+}
+
+.guide-product-photo,
+.guide-models img {
+  background: #f7f6f2;
+}
+
+.guide-product-photo img,
+.guide-models img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.guide-product-photo img {
+  padding: 4%;
+}
+
+.guide-restock {
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+
+.guide-restock h2 {
+  font-size: 23px;
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+
+.guide-restock p {
+  font-size: 14px;
+}
+
+.guide-section {
+  border-top: 1px solid var(--border);
+  padding-top: clamp(34px, 4vw, 70px);
+}
+
+.guide-section h2 {
+  font-size: clamp(34px, 3.6vw, 55px);
+  line-height: 1.1;
+}
+
+.guide-columns,
+.guide-models {
+  display: grid;
+  gap: clamp(20px, 4vw, 68px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: clamp(26px, 3.5vw, 55px);
+}
+
+.guide-columns h3,
+.guide-models h3 {
+  font-size: clamp(24px, 2.1vw, 34px);
+  margin: 16px 0 12px;
+  line-height: 1.16;
+}
+
+.guide-models {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 28px);
+}
+
+.guide-models span {
+  font-size: 11px;
+  margin-top: 15px;
+}
+.guide-models h3 {
+  font-size: clamp(20px, 1.7vw, 27px);
+  margin-block: 5px;
+}
+
+.guide-contact {
+  flex-wrap: wrap;
+  margin-top: clamp(34px, 4vw, 70px);
+  background: #f1f3ed;
+  padding: clamp(20px, 2.6vw, 42px);
+}
+
+.guide-contact > div {
+  flex: 1 1 380px;
+}
+.guide-contact p {
+  max-width: 74ch;
+  font-size: 15px;
+}
+.guide-contact > .guide-link {
+  font-size: 16px;
+}
+
+.wholesale-guide > footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 46px 0 84px;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--muted-foreground);
+}
+
+.wholesale-guide > footer strong {
+  font-weight: 500;
+  color: var(--foreground);
+}
+.wholesale-guide > footer a {
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+  .wholesale-guide {
+    width: min(90%, 610px);
+  }
+  .wholesale-guide > header {
+    min-height: 68px;
+  }
+  .guide-split,
+  .guide-columns,
+  .wholesale-guide > footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-split {
+    padding-block: 32px;
+    gap: 22px;
+  }
+  .guide-split.guide-product {
+    padding-top: 16px;
+  }
+  .guide-product-photo img {
+    max-height: min(36svh, 380px);
+    padding: 8px;
+  }
+  .guide-service figure img {
+    aspect-ratio: 16/9;
+  }
+  .guide-service figcaption {
+    margin-block: 8px 0;
+    font-size: 11px;
+  }
+  .wholesale-guide h1 {
+    margin-block: 10px 15px;
+    font-size: clamp(37px, 8vw, 56px);
+  }
+  .guide-price {
+    margin-bottom: 9px;
+  }
+  .guide-intro {
+    margin-bottom: 18px;
+    font-size: 15px;
+  }
+  .guide-restock {
+    margin-top: 12px;
+  }
+  .guide-next {
+    display: block;
+  }
+  .guide-contact {
+    gap: 6px;
+  }
+  .guide-models {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 14px;
+  }
+  .guide-columns {
+    gap: 26px;
+  }
+  .guide-columns h3 {
+    margin-block: 8px;
+  }
+  .guide-columns p {
+    font-size: 15px;
+  }
+  .wholesale-guide > footer {
+    padding-block: 30px 120px;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .wholesale-guide > header {
+    gap: 6px;
+    min-height: 60px;
+  }
+  .wholesale-guide .brand-logo-image {
+    margin-left: -12px;
+    width: 98px;
+  }
+  .wholesale-guide > header nav {
+    gap: clamp(11px, 3.8vw, 20px);
+    font-size: 13px;
+  }
+  .guide-service .quote-entry {
+    width: 100%;
+  }
+  .guide-product .guide-intro {
+    line-height: 1.5;
+  }
+  .guide-models span {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+}
+
+@media (max-width: 365px) {
+  .wholesale-guide .brand-logo-image {
+    width: 84px;
+  }
+  .wholesale-guide > header nav {
+    gap: 10px;
+    font-size: 12px;
+  }
+}

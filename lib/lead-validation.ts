@@ -1,3 +1,4 @@
+import { parseOemBrief, type OemBrief } from './oem-brief';
 import { products, type Product, type InquiryTopic } from './site-content';
 import {
   isValidQuantity,
@@ -26,6 +27,7 @@ export type LeadDetails = {
   note: string;
   items: InquiryItem[];
   consent: true;
+  oem?: OemBrief;
   customFields?: Record<string, string>;
   country?: string;
 };
@@ -50,6 +52,16 @@ export const buyerTypes = [
 ];
 export const requestKeyPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isValidContact(
+  type: LeadDetails['contactType'],
+  contact: string,
+) {
+  return type === 'Email'
+    ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)
+    : /^\+?[\d ()-]+$/.test(contact) &&
+        /^\d{8,15}$/.test(contact.replace(/\D/g, ''));
+}
 
 export function validateLead(
   input: unknown,
@@ -86,13 +98,7 @@ export function validateLead(
           typeof value.country === 'string' ? value.country : 'Indonesia',
         )
       : rawContact;
-  if (
-    value.contactType === 'Email'
-      ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)
-      : !/^\+?[\d ()-]+$/.test(contact) ||
-        contact.replace(/\D/g, '').length < 8 ||
-        contact.replace(/\D/g, '').length > 15
-  )
+  if (!isValidContact(value.contactType, contact))
     throw new Error('Masukkan email atau nomor WhatsApp yang valid.');
   const buyerType = field('buyerType', 50);
   if (buyerType && !buyerTypes.includes(buyerType))
@@ -158,7 +164,13 @@ export function validateLead(
       throw new Error('Negara tidak valid.');
     details.country = value.country.trim();
   }
-  if (details.topic === 'OEM & Custom' && details.note.length < 10)
-    throw new Error('Ceritakan kebutuhan OEM Anda (minimal 10 karakter).');
+  if (details.topic === 'OEM & Custom') {
+    if (details.note.length < 10)
+      throw new Error('Ceritakan kebutuhan OEM Anda (minimal 10 karakter).');
+    const brief = parseOemBrief(value.oem);
+    if (brief) details.oem = brief;
+  } else if (value.oem !== undefined || value.oemImages !== undefined) {
+    throw new Error('Detail proyek dan gambar hanya untuk permintaan OEM.');
+  }
   return { requestKey, details };
 }

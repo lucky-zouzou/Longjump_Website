@@ -7,11 +7,11 @@ export function BusinessContact({ onInquiry }: { onInquiry: () => void }) {
   return <section className="contact section-wrap" id="kontak">
     <div className="contact-top"><p className="eyebrow">LANGSUNG KE TIM KAMI</p><span>GROSIR · RESELLER · OEM</span></div>
     <div className="contact-main">
-      <h2>Pabriknya di sini.<br/>Peluangnya untuk <em>Anda.</em></h2>
-      <div><p>Tim penjualan LOONG JUMP di {siteConfig.salesCompanyName} siap membantu Anda memilih tas, menanyakan harga, atau merencanakan koleksi untuk brand sendiri.</p><button className="button button-primary" onClick={onInquiry}>Ceritakan Kebutuhan Anda <ArrowUpRight size={19}/></button></div>
+      <h2>Sudah punya<br/><em>daftar pilihan?</em></h2>
+      <div><p>Kirim daftar model dan kota tujuan ke tim {siteConfig.salesCompanyName}. Kami bantu cek harga, pilihan warna, dan ongkir. Jika belum memilih, minta katalog dulu.</p><button className="button button-primary" onClick={onInquiry}>Minta katalog & harga <ArrowUpRight size={19}/></button></div>
     </div>
     <div className="contact-channels">
-      {siteConfig.whatsappNumber && <a href={getWhatsAppUrl()!} target="_blank" rel="noreferrer"><MessageCircle/><div><span>WHATSAPP · LOONG JUMP</span><strong>{siteConfig.phoneDisplay}</strong></div><ArrowUpRight size={19}/></a>}
+      {siteConfig.whatsappNumber && <a href={getWhatsAppUrl('Halo LOONG JUMP, boleh minta katalog dan harga grosir untuk toko saya?')!} target="_blank" rel="noreferrer"><MessageCircle/><div><span>WHATSAPP · LOONG JUMP</span><strong>{siteConfig.phoneDisplay}</strong></div><ArrowUpRight size={19}/></a>}
       {siteConfig.phoneNumber && <a href={`tel:${siteConfig.phoneNumber}`}><Phone/><div><span>TELEPON PENJUALAN</span><strong>{siteConfig.phoneDisplay}</strong></div><ArrowUpRight size={19}/></a>}
       <a href={`mailto:${siteConfig.businessEmail}`}><Mail/><div><span>EMAIL BISNIS</span><strong>{siteConfig.businessEmail.split("@")[0]}<wbr/>@{siteConfig.businessEmail.split("@")[1]}</strong></div><ArrowUpRight size={19}/></a>
     </div>
@@ -35,7 +35,7 @@ export function BusinessContact({ onInquiry }: { onInquiry: () => void }) {
     </div>
     <div className="company-location factory-company-location">
       <div className="company-identity">
-        <p className="eyebrow">PERUSAHAAN MANUFAKTUR</p><h3>{siteConfig.factoryCompanyName}</h3><p lang="zh-CN">{siteConfig.factoryCompanyNameZh}</p>
+        <p className="eyebrow">PERUSAHAAN MANUFAKTUR</p><h3>{siteConfig.factoryCompanyName}</h3>
         <p className="company-role">Bagian dari grup yang sama, dengan badan hukum terpisah. Pabrik menangani produksi, pemeriksaan kualitas, pengemasan, dan persiapan barang.</p>
       </div>
       <div className="company-address"><MapPin size={24} aria-hidden="true"/><div>

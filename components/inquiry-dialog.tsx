@@ -1,6 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { OemFields } from './oem-fields';
+import { useFormGuard } from './form-guard';
+import { trackInquiry } from './clarity-events';
+import { OemReferences, useOemReferences } from './oem-references';
+import { formatOemBrief, parseOemBrief, type OemBrief } from '@/lib/oem-brief';
 import { ArrowUpRight, CheckCircle2, Minus, Plus, X } from 'lucide-react';
 import {
   Dialog,
@@ -28,13 +33,15 @@ import {
   normalizeQuantityInput,
   type InquiryItem,
 } from '@/lib/inquiry';
-import { buyerTypes } from '@/lib/lead-validation';
+import { buyerTypes, isValidContact } from '@/lib/lead-validation';
+import { pendingInquiry, type PendingInquiry } from '@/lib/browser-request';
 import { responsiveImage } from '@/lib/images';
 
 const deliveryOptions = ['Ambil di toko', 'Pengiriman lokal cepat'] as const;
 export type DeliveryPreference = '' | (typeof deliveryOptions)[number];
 
 type Props = {
+  stockCheck?: 'stock' | 'restock';
   delivery?: DeliveryPreference;
   onDeliveryChange?: (next: DeliveryPreference) => void;
   promotionContext?: string;
@@ -49,6 +56,14 @@ type Props = {
   onItemsChange: (items: InquiryItem[]) => void;
 };
 
+// Contact details, project notes and receipt IDs are absent from link attributes.
+// Build a prefilled message only when the buyer chooses to open WhatsApp.
+function openWhatsApp(event: MouseEvent<HTMLAnchorElement>, text: string) {
+  event.preventDefault();
+  const url = getWhatsAppUrl(text);
+  if (url) window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 export function InquiryDialog({
   open,
   onOpenChange,
@@ -60,23 +75,40 @@ export function InquiryDialog({
   settings,
   promotionContext = '',
   promotionsOnly = false,
+  stockCheck,
   delivery = '',
   onDeliveryChange,
 }: Props) {
   const [customFields, setCustomFields] = useState<Record<string, string>>({});
   const [country, setCountry] = useState('Indonesia');
+  const [modelHint, setModelHint] = useState('');
   const [company, setCompany] = useState('');
   const [name, setName] = useState('');
   const [contactType, setContactType] = useState<'WhatsApp' | 'Email'>(
     'WhatsApp',
   );
-  const [contact, setContact] = useState('');
+  const [contacts, setContacts] = useState({ WhatsApp: '', Email: '' });
+  const contact = contacts[contactType];
+  const [checkContact, setCheckContact] = useState(false);
   const [buyerType, setBuyerType] = useState('');
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState('');
   const [city, setCity] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [timeline, setTimeline] = useState('');
+  const [quantities, setQuantities] = useState<
+    Partial<Record<InquiryTopic, string>>
+  >({});
+  const [timelines, setTimelines] = useState<
+    Partial<Record<InquiryTopic, string>>
+  >({});
+  const quantity = quantities[topic] || '';
+  const timeline = timelines[topic] || '';
+  const setQuantity = (value: string) =>
+    setQuantities({ ...quantities, [topic]: value });
+  const setTimeline = (value: string) =>
+    setTimelines({ ...timelines, [topic]: value });
+  const [oem, setOem] = useState<OemBrief>({});
+  const references = useOemReferences();
+  const isOem = topic === 'OEM & Custom';
   const [notes, setNotes] = useState<Partial<Record<InquiryTopic, string>>>({});
   const note = notes[topic] || '';
   const [status, setStatus] = useState('');
@@ -87,19 +119,43 @@ export function InquiryDialog({
     reference: string;
     message: string;
   } | null>(null);
-  const pendingRequest = useRef<{ serialized: string; key: string } | null>(
-    null,
-  );
+  const guard = useFormGuard('inquiry', open && !receipt);
+  useEffect(() => {
+    if (open && !receipt) trackInquiry('open', topic);
+  }, [open, topic, receipt]);
+  const pendingRequest = useRef<PendingInquiry | null>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const normalizedContact =
     contactType === 'WhatsApp'
       ? normalizeWhatsApp(contact, country)
       : contact.trim();
+  const contactInvalid =
+    checkContact && !isValidContact(contactType, normalizedContact);
   const deliveryNote =
     topic === 'Grosir' && delivery ? `Pilihan penerimaan: ${delivery}` : '';
-  const context = [topic === 'Grosir' ? promotionContext : '', deliveryNote]
-    .filter(Boolean)
-    .join('\n\n');
+  const selectedItems = topic === 'Grosir' ? items : [];
+  const inventory =
+    topic === 'Grosir' && !promotionsOnly ? stockCheck : undefined;
+  const forRestock = inventory === 'restock';
+  const stockNote = inventory
+    ? [
+        forRestock
+          ? 'Mohon cek stok untuk pesan ulang.'
+          : 'Mohon cek stok warna dan ongkir.',
+        modelHint.trim() && `Model / warna: ${modelHint.trim()}`,
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : '';
+  const purpose = selectedItems.length
+    ? 'Mohon harga dan stok model pilihan saya.'
+    : 'Mohon katalog dan harga grosir.';
+  const context =
+    topic === 'Grosir'
+      ? [promotionContext || stockNote || purpose, deliveryNote]
+          .filter(Boolean)
+          .join('\n\n')
+      : '';
   const noteLimit = Math.max(0, 1500 - context.length - (context ? 2 : 0));
   const inquiryNote = [context, note].filter(Boolean).join('\n\n');
   const message = [
@@ -110,6 +166,7 @@ export function InquiryDialog({
     ...(settings?.extraFields || []).map((f) =>
       customFields[f.id] ? `${f.label}: ${customFields[f.id]}` : '',
     ),
+    isOem && formatOemBrief(oem),
     composeBusinessInquiry(
       { topic, items, company, city, quantity, timeline, note: inquiryNote },
       products,
@@ -117,8 +174,61 @@ export function InquiryDialog({
   ]
     .filter(Boolean)
     .join('\n\n');
-  const whatsappUrl = getWhatsAppUrl(message);
-  const selectedItems = topic === 'Grosir' ? items : [];
+  const whatsappUrl = getWhatsAppUrl();
+  const channel = contactType === 'Email' ? 'email' : 'WhatsApp';
+  const copy = (() => {
+    if (receipt)
+      return {
+        title: 'Permintaan tersimpan.',
+        intro: `Tim penjualan akan menindaklanjuti permintaan Anda melalui ${channel}.`,
+      };
+    if (promotionsOnly)
+      return {
+        title: 'Cek stok & ongkir promo',
+        intro:
+          'Isi kontak dan kota tujuan untuk mengecek pilihan dan ongkir sebelum memesan.',
+        submit: 'Kirim permintaan promo',
+      };
+    if (inventory)
+      return {
+        title: forRestock ? 'Cek stok untuk pesan ulang' : 'Cek stok & ongkir',
+        intro:
+          'Sebutkan model yang dicari. Tim kami akan mengecek stok warna dan biaya kirim ke kota Anda.',
+        submit: 'Minta info stok & ongkir',
+      };
+    const intro =
+      settings?.formIntro &&
+      settings.formIntro !== 'Isi kontak dan kebutuhan pembelian Anda.'
+        ? settings.formIntro
+        : '';
+    if (topic === 'OEM & Custom')
+      return {
+        title: 'Diskusikan proyek OEM',
+        intro:
+          intro ||
+          'Mulai dari ide atau contoh tas. Tim kami akan membahas desain, minimum pesanan, dan biaya sampel.',
+        submit: 'Konsultasikan desain saya',
+      };
+    const title =
+      settings?.formTitle && settings.formTitle !== 'Minta penawaran.'
+        ? settings.formTitle
+        : '';
+    if (selectedItems.length)
+      return {
+        title: title || 'Harga & stok pilihan Anda',
+        intro:
+          intro ||
+          `Cek harga dan warna lewat ${channel}. Jumlah per model bisa Anda ubah di bawah.`,
+        submit: 'Minta harga & stok',
+      };
+    return {
+      title: title || 'Katalog & harga grosir',
+      intro:
+        intro ||
+        `Dapatkan katalog dan harga lewat ${channel}. Tidak perlu memilih model dulu.`,
+      submit: 'Minta Katalog & Harga',
+    };
+  })();
 
   useEffect(() => {
     if (showMessage) {
@@ -140,23 +250,32 @@ export function InquiryDialog({
     setReceipt(null);
     onDeliveryChange?.('');
     setName('');
-    setContact('');
+    setContacts({ WhatsApp: '', Email: '' });
+    setCheckContact(false);
     setCompany('');
     setCity('');
     setBuyerType('');
-    setQuantity('');
-    setTimeline('');
+    setQuantities({});
+    setTimelines({});
+    setOem({});
+    references.reset();
     setNotes({});
     setConsent(false);
     setStatus('');
     setShowMessage(false);
     pendingRequest.current = null;
-    onItemsChange([]);
+    if (topic === 'Grosir') onItemsChange([]);
+    setModelHint('');
     setCustomFields({});
     setCountry('Indonesia');
   }
   async function submitInquiry() {
-    if (submittingRef.current) return;
+    if (submittingRef.current || !guard.ready) return;
+    if (!isValidContact(contactType, normalizedContact)) {
+      setCheckContact(true);
+      document.getElementById('lead-contact')?.focus();
+      return;
+    }
     if (topic === 'OEM & Custom' && note.trim().length < 10) {
       setStatus('Ceritakan kebutuhan OEM Anda (minimal 10 karakter).');
       document.getElementById('lead-note')?.focus();
@@ -173,42 +292,65 @@ export function InquiryDialog({
       document.getElementById('lead-note')?.focus();
       return;
     }
+    if (isOem && (references.busy || references.error)) {
+      document.getElementById('oem-dismiss')?.focus();
+      return;
+    }
+    let brief: OemBrief | undefined;
+    try {
+      if (isOem) brief = parseOemBrief(oem);
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : 'Periksa detail proyek Anda.',
+      );
+      document
+        .getElementById('oem-budget')
+        ?.closest('details')
+        ?.setAttribute('open', '');
+      document.getElementById('oem-budget')?.focus();
+      return;
+    }
+    trackInquiry('submit', topic);
     submittingRef.current = true;
     setSubmitting(true);
     setStatus('');
     const details = {
       topic,
-      name,
+      name: name.trim(),
       contactType,
       contact: normalizedContact,
       company,
       buyerType,
-      city,
+      city: city.trim(),
       country,
       customFields,
       analyticsSession: getAnalyticsSession(),
       quantity: selectedItems.length ? '' : quantity,
       timeline,
       note: inquiryNote,
+      ...(brief && { oem: brief }),
+      ...(isOem &&
+        references.images.length > 0 && { oemImages: references.payload }),
       items: selectedItems,
       consent,
       website,
     };
-    const serialized = JSON.stringify(details);
-    if (
-      !pendingRequest.current ||
-      pendingRequest.current.serialized !== serialized
-    )
-      pendingRequest.current = { serialized, key: crypto.randomUUID() };
     const abort = new AbortController();
     const timeout = window.setTimeout(() => abort.abort(), 20000);
     try {
+      pendingRequest.current = pendingInquiry(pendingRequest.current, details);
       const response = await fetch('/api/inquiries', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...('oemImages' in details && details.oemImages?.length
+            ? { 'X-LJ-References': '1' }
+            : {}),
+        },
         body: JSON.stringify({
           ...details,
           requestKey: pendingRequest.current.key,
+          turnstileToken: guard.token,
         }),
         signal: abort.signal,
       });
@@ -216,21 +358,27 @@ export function InquiryDialog({
         reference?: string;
         error?: string;
       };
-      if (!response.ok || typeof result.reference !== 'string')
-        throw new Error(
-          result.error || 'Belum mendapat konfirmasi. Coba kirim lagi.',
-        );
+      if (!response.ok && typeof result?.error === 'string' && result.error) {
+        trackInquiry('error', topic);
+        setStatus(result.error);
+        return;
+      }
+      if (
+        !response.ok ||
+        typeof result?.reference !== 'string' ||
+        !result.reference.trim()
+      )
+        throw new Error('Missing receipt');
       setReceipt({ reference: result.reference, message });
+      trackInquiry('success', topic);
       setShowMessage(false);
-    } catch (error) {
+    } catch {
+      trackInquiry('error', topic);
       setStatus(
-        error instanceof Error &&
-          error.name !== 'AbortError' &&
-          error.name !== 'TypeError'
-          ? error.message
-          : 'Belum mendapat konfirmasi penyimpanan. Periksa isian dan koneksi, lalu coba lagi. Isian Anda tetap tersedia; pengiriman ulang yang sama tidak membuat duplikat.',
+        'Belum mendapat konfirmasi penyimpanan. Periksa koneksi dan coba lagi. Isian Anda tetap tersedia. Anda juga dapat menghubungi kami via WhatsApp.',
       );
     } finally {
+      guard.renew();
       window.clearTimeout(timeout);
       submittingRef.current = false;
       setSubmitting(false);
@@ -239,8 +387,8 @@ export function InquiryDialog({
 
   const noteField = (
     <label className="inquiry-note" htmlFor="lead-note">
-      Kebutuhan Anda{' '}
-      <span>{topic === 'OEM & Custom' ? '*' : '(opsional)'}</span>
+      {isOem ? 'Ceritakan ide tas Anda' : 'Kebutuhan Anda'}{' '}
+      <span>{isOem ? '* (minimal 10 karakter)' : '(opsional)'}</span>
       <Textarea
         id="lead-note"
         required={topic === 'OEM & Custom'}
@@ -249,7 +397,7 @@ export function InquiryDialog({
         onChange={(e) => setNotes({ ...notes, [topic]: e.target.value })}
         placeholder={
           topic === 'OEM & Custom'
-            ? 'Jelaskan desain, logo, material, dan kemasan (minimal 10 karakter)…'
+            ? 'Contoh: Tote kanvas warna krem dengan bordir logo toko.'
             : 'Pilihan warna, kebutuhan toko, sampel, atau permintaan rekomendasi…'
         }
         maxLength={noteLimit}
@@ -269,35 +417,15 @@ export function InquiryDialog({
       }}
     >
       <DialogContent
+        data-clarity-mask="true"
         className="inquiry-dialog wholesale-inquiry"
         initialFocus={false}
       >
         <DialogHeader>
           <p className="eyebrow">LOONG JUMP · TIM PENJUALAN</p>
-          <DialogTitle className="inquiry-title">
-            {receipt
-              ? 'Permintaan tersimpan.'
-              : promotionsOnly
-                ? 'Cek stok & ongkir promo.'
-                : topic === 'Grosir'
-                  ? !settings?.formTitle ||
-                    settings.formTitle === 'Minta penawaran.'
-                    ? 'Katalog & harga grosir'
-                    : settings.formTitle
-                  : 'Diskusikan proyek OEM.'}
-          </DialogTitle>
+          <DialogTitle className="inquiry-title">{copy.title}</DialogTitle>
           <DialogDescription className="inquiry-description">
-            {receipt
-              ? 'Tim penjualan dapat melihat kebutuhan Anda dan menindaklanjuti melalui kontak yang Anda berikan.'
-              : promotionsOnly
-                ? 'Tinggalkan kontak dan kota tujuan agar tim grosir dapat mengonfirmasi pilihan Anda.'
-                : settings?.formIntro &&
-                    settings.formIntro !==
-                      'Isi kontak dan kebutuhan pembelian Anda.'
-                  ? settings.formIntro
-                  : topic === 'Grosir'
-                    ? 'Isi nama, kontak, dan kota. Tim kami akan mengirimkan katalog dan harga.'
-                    : 'Ceritakan ide Anda untuk membahas desain, sampel, dan jumlah pesanan dengan tim kami.'}
+            {copy.intro}
           </DialogDescription>
         </DialogHeader>
         {receipt ? (
@@ -311,14 +439,26 @@ export function InquiryDialog({
               Kontak Anda: <strong>{normalizedContact}</strong>
             </p>
             <p>
-              Harga, stok, sampel, dan pengiriman akan dikonfirmasi oleh tim.
+              {topic === 'OEM & Custom'
+                ? 'Tim kami akan membahas desain, minimum pesanan, dan kebutuhan sampel dengan Anda.'
+                : 'Tim kami akan mengonfirmasi harga, stok, dan pilihan pengiriman.'}{' '}
               Permintaan ini belum menjadi pesanan.
             </p>
+            {isOem && references.images.length > 0 && (
+              <p>
+                {references.images.length} gambar referensi tersimpan bersama
+                permintaan ini.
+              </p>
+            )}
             <a
               className="button button-primary"
-              href={getWhatsAppUrl(
-                `Nomor permintaan: ${receipt.reference}\n\n${receipt.message}`,
-              )!}
+              href={whatsappUrl || undefined}
+              onClick={(event) =>
+                openWhatsApp(
+                  event,
+                  `Nomor permintaan: ${receipt.reference}\n\n${receipt.message}`,
+                )
+              }
               target="_blank"
               rel="noreferrer"
             >
@@ -369,6 +509,18 @@ export function InquiryDialog({
                   ))}
                 </fieldset>
               )}
+              {inventory && (
+                <label className="restock-model" htmlFor="lead-model">
+                  Kode model atau warna <span>(opsional)</span>
+                  <Input
+                    id="lead-model"
+                    value={modelHint}
+                    onChange={(event) => setModelHint(event.target.value)}
+                    maxLength={140}
+                    placeholder="Contoh: tas jinjing cokelat, 6 pcs"
+                  />
+                </label>
+              )}
               <div className="inquiry-fields lead-essential-fields">
                 <div className="lead-contact-field">
                   <div className="contact-label-row">
@@ -385,7 +537,7 @@ export function InquiryDialog({
                         setContactType(
                           contactType === 'WhatsApp' ? 'Email' : 'WhatsApp',
                         );
-                        setContact('');
+                        setCheckContact(false);
                       }}
                     >
                       {contactType === 'WhatsApp'
@@ -399,7 +551,14 @@ export function InquiryDialog({
                     required
                     type={contactType === 'Email' ? 'email' : 'tel'}
                     value={contact}
-                    onChange={(e) => setContact(e.target.value)}
+                    onChange={(e) =>
+                      setContacts({
+                        ...contacts,
+                        [contactType]: e.target.value,
+                      })
+                    }
+                    onBlur={() => setCheckContact(Boolean(contact))}
+                    aria-invalid={contactInvalid}
                     placeholder={
                       contactType === 'Email'
                         ? 'nama@perusahaan.com'
@@ -410,18 +569,30 @@ export function InquiryDialog({
                     maxLength={160}
                     aria-describedby="lead-contact-help"
                   />
-                  <p id="lead-contact-help" className="field-hint">
-                    {contactType === 'WhatsApp'
-                      ? country.trim().toLowerCase() === 'indonesia'
-                        ? 'Nomor Indonesia: 08…, 628… atau +628…'
-                        : 'Sertakan kode negara, contoh +60…'
-                      : 'Katalog dan penawaran akan ditindaklanjuti melalui email.'}
+                  <p
+                    id="lead-contact-help"
+                    aria-live="polite"
+                    className={
+                      contactInvalid ? 'field-hint inquiry-error' : 'field-hint'
+                    }
+                  >
+                    {contactInvalid
+                      ? contactType === 'WhatsApp'
+                        ? 'Periksa nomor WhatsApp. Contoh 0812 3456 7890 atau +62 812 3456 7890.'
+                        : 'Periksa alamat email. Contoh nama@perusahaan.com.'
+                      : contactType === 'WhatsApp'
+                        ? country.trim().toLowerCase() === 'indonesia'
+                          ? 'Nomor Indonesia: 08…, 628… atau +628…'
+                          : 'Sertakan kode negara, contoh +60…'
+                        : 'Katalog dan penawaran akan ditindaklanjuti melalui email.'}
                   </p>
                 </div>
                 <label htmlFor="lead-name">
                   Nama kontak <span>*</span>
                   <Input
                     id="lead-name"
+                    pattern=".*\S.*"
+                    title="Masukkan nama kontak Anda."
                     name="name"
                     required
                     value={name}
@@ -435,6 +606,8 @@ export function InquiryDialog({
                   Kota toko / tujuan <span>*</span>
                   <Input
                     id="lead-city"
+                    pattern=".*\S.*"
+                    title="Masukkan kota toko atau tujuan pengiriman."
                     name="city"
                     required
                     value={city}
@@ -500,6 +673,17 @@ export function InquiryDialog({
                 <details className="inquiry-disclosure inquiry-selection">
                   <summary>
                     {selectedItems.length} model dipilih · lihat / ubah jumlah
+                    <span className="quote-model-summary">
+                      {selectedItems
+                        .slice(0, 3)
+                        .map(
+                          (item) =>
+                            `${item.productId.toUpperCase()} × ${item.quantity || '…'}`,
+                        )
+                        .join(' · ')}
+                      {selectedItems.length > 3 &&
+                        ` +${selectedItems.length - 3}`}
+                    </span>
                   </summary>
                   <div className="disclosure-content">
                     <div className="selection-heading">
@@ -598,9 +782,9 @@ export function InquiryDialog({
                       className="text-link continue-selection"
                       onClick={() => {
                         onOpenChange(false);
-                        document
-                          .getElementById('koleksi')
-                          ?.scrollIntoView({ behavior: 'smooth' });
+                        const collection = document.getElementById('koleksi');
+                        if (collection) collection.scrollIntoView();
+                        else window.location.assign('/#koleksi');
                       }}
                     >
                       Tambah pilihan dari koleksi <ArrowUpRight size={16} />
@@ -608,10 +792,24 @@ export function InquiryDialog({
                   </div>
                 </details>
               )}
-              {topic === 'OEM & Custom' && noteField}
+              {isOem && (
+                <>
+                  {noteField}
+                  <OemReferences draft={references} />
+                  <OemFields
+                    brief={oem}
+                    onChange={setOem}
+                    quantity={quantity}
+                    onQuantity={setQuantity}
+                    timeline={timeline}
+                    onTimeline={setTimeline}
+                  />
+                </>
+              )}
               <details className="inquiry-disclosure">
                 <summary>
-                  Detail usaha & pesanan <span>(opsional)</span>
+                  {isOem ? 'Detail usaha' : 'Detail usaha & pesanan'}{' '}
+                  <span>(opsional)</span>
                 </summary>
                 <div className="disclosure-content">
                   <div className="inquiry-fields">
@@ -645,7 +843,7 @@ export function InquiryDialog({
                         ))}
                       </select>
                     </label>
-                    {!selectedItems.length && (
+                    {!isOem && !selectedItems.length && (
                       <label htmlFor="lead-quantity">
                         Perkiraan jumlah <span>(pcs, opsional)</span>
                         <Input
@@ -659,24 +857,22 @@ export function InquiryDialog({
                           onChange={(e) =>
                             setQuantity(normalizeQuantityInput(e.target.value))
                           }
-                          placeholder={
-                            topic === 'Grosir'
-                              ? 'Contoh: 50'
-                              : 'Kebutuhan produksi'
-                          }
+                          placeholder="Contoh: 50"
                         />
                       </label>
                     )}
-                    <label htmlFor="lead-timeline">
-                      Target waktu <span>(opsional)</span>
-                      <Input
-                        id="lead-timeline"
-                        value={timeline}
-                        onChange={(e) => setTimeline(e.target.value)}
-                        placeholder="Bulan / rencana kebutuhan"
-                        maxLength={100}
-                      />
-                    </label>
+                    {!isOem && (
+                      <label htmlFor="lead-timeline">
+                        Target waktu <span>(opsional)</span>
+                        <Input
+                          id="lead-timeline"
+                          value={timeline}
+                          onChange={(e) => setTimeline(e.target.value)}
+                          placeholder="Bulan / rencana kebutuhan"
+                          maxLength={100}
+                        />
+                      </label>
+                    )}
                     <label htmlFor="lead-country">
                       Negara / wilayah
                       <Input
@@ -719,11 +915,17 @@ export function InquiryDialog({
                       ? `${selectedItems.length} model · ${selectedItems.reduce((total, item) => total + (Number(item.quantity) || 0), 0).toLocaleString('id-ID')} pcs`
                       : promotionsOnly
                         ? 'Penawaran promo'
-                        : 'Rekomendasi & katalog'}
+                        : inventory
+                          ? forRestock
+                            ? 'Pesan ulang'
+                            : 'Cek stok'
+                          : 'Rekomendasi & katalog'}
                 </h3>
                 <p>
                   {topic === 'Grosir'
-                    ? 'Katalog, pilihan model, harga, dan pengiriman untuk kebutuhan toko Anda.'
+                    ? inventory
+                      ? 'Konfirmasi stok warna dan ongkir ke kota Anda.'
+                      : 'Harga per model, pilihan warna, dan pengiriman ke kota toko Anda.'
                     : 'Penawaran disiapkan sesuai kebutuhan proyek Anda.'}
                 </p>
               </div>
@@ -733,10 +935,12 @@ export function InquiryDialog({
                   {siteConfig.salesContactName} · {siteConfig.phoneDisplay}
                 </span>
               </p>
-              <p className="inquiry-how">
-                Permintaan disimpan untuk tim penjualan. Harga dan rincian
-                pembelian dikonfirmasi langsung bersama Anda.
+              <p className="lead-service-time">
+                Jam layanan tim penjualan
+                <br />
+                {siteConfig.serviceHours}
               </p>
+              {guard.field}
               <label className="inquiry-consent">
                 <input
                   type="checkbox"
@@ -756,15 +960,15 @@ export function InquiryDialog({
               <button
                 className="button button-primary inquiry-submit"
                 type="submit"
-                disabled={submitting}
+                disabled={
+                  submitting || !guard.ready || (isOem && references.busy)
+                }
               >
                 {submitting
                   ? 'Menyimpan permintaan…'
-                  : promotionsOnly
-                    ? 'Kirim permintaan promo'
-                    : topic === 'Grosir' && !selectedItems.length
-                      ? 'Minta Katalog & Harga'
-                      : 'Kirim Permintaan Penawaran'}{' '}
+                  : isOem && references.busy
+                    ? 'Menyiapkan gambar…'
+                    : copy.submit}{' '}
                 <ArrowUpRight size={18} />
               </button>
               {status && (
@@ -807,6 +1011,7 @@ export function InquiryDialog({
                 <a
                   className="inquiry-direct-chat"
                   href={whatsappUrl}
+                  onClick={(event) => openWhatsApp(event, message)}
                   target="_blank"
                   rel="noreferrer"
                 >

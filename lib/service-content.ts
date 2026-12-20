@@ -2,42 +2,110 @@ import { siteConfig } from './site-content';
 
 export const servicePages = [
   {
-    slug: 'grosir-tas', title: 'Grosir Tas Mulai 1 Pcs untuk Toko & Reseller | LOONG JUMP',
-    description: 'Belanja grosir tas LOONG JUMP mulai 1 pcs. Pilih tas wanita, tote, tas selempang, atau ransel, lalu tanyakan harga dan pengiriman dari Indonesia.',
-    label: 'UNTUK TOKO, BUTIK & RESELLER', heading: 'Grosir tas, mulai dari satu.',
-    intro: 'Mau melengkapi koleksi toko tanpa langsung membeli banyak? Koleksi LOONG JUMP bisa Anda mulai dari 1 pcs dengan harga grosir. Pilih model sesuai pelanggan Anda, lalu bicarakan kebutuhannya dengan tim kami.',
+    slug: 'grosir-tas',
+    navLabel: 'Grosir',
+    title: 'Grosir Tas Mulai 1 Pcs untuk Toko & Reseller | LOONG JUMP',
+    description:
+      'Belanja tas grosir langsung dari pabrik di Sleman, Yogyakarta. Coba koleksi LOONG JUMP mulai 1 pcs, lalu cek harga, stok warna, dan ongkir untuk toko Anda.',
+    label: 'Untuk toko, butik & reseller',
+    heading: 'Grosir tas',
+    emphasis: 'mulai 1 pcs.',
+    intro:
+      'Coba satu model di etalase toko Anda. Kalau pelanggan suka, gunakan kode modelnya untuk cek stok dan pesan lagi langsung dari pabrik kami di Sleman, Yogyakarta.',
+    image: '/images/hero.jpg',
+    alt: 'Detail logo LOONG JUMP pada tas warna krem',
+    action: 'Minta katalog & harga grosir',
+    hint: 'Tim kami akan mengecek harga, stok warna, dan ongkir ke kota Anda.',
+    secondary: { label: 'Pilih model di katalog', href: '/#koleksi' },
+    guide: 'Dari etalase ke pesanan berikutnya.',
     sections: [
-      { heading: 'Pilih tas yang cocok untuk pelanggan Anda', text: 'Jelajahi tas wanita, tote bag, tas bahu, tas selempang, ransel, dan aksesori di katalog. Anda bisa memilih beberapa model dalam satu permintaan penawaran. Foto, bahan, ukuran, warna, dan stok terbaru dapat ditanyakan sebelum memesan.' },
-      { heading: 'Harga grosir yang dibicarakan dengan jelas', text: 'Harga dikonfirmasi oleh tim berdasarkan model dan jumlah yang Anda pilih. Tidak ada pembayaran otomatis di situs ini. Kami membahas rincian pesanan dan pengiriman terlebih dahulu, lalu memberikan informasi pembayaran setelah penawaran disepakati.' },
-      { heading: 'Pengiriman dari Indonesia', text: 'Sampaikan kota tujuan saat mengirim permintaan. Tim kami akan membantu memeriksa pilihan pengiriman, ongkos, dan perkiraan waktu sesuai pesanan. Pabrik kami berada di Sleman, Yogyakarta, dan tim penjualan dapat dihubungi melalui WhatsApp atau email.' },
+      {
+        heading: 'Pilih beberapa model',
+        text: 'Bandingkan tas bahu, tote, tas selempang, dan ransel. Simpan pilihan Anda di katalog untuk menanyakan beberapa model sekaligus.',
+      },
+      {
+        heading: 'Cek biaya sampai ke toko',
+        text: 'Cantumkan jumlah per model dan kota tujuan. Tanyakan bahan, ukuran, harga grosir, serta perkiraan ongkir dan waktu pengiriman dari Indonesia.',
+      },
+      {
+        heading: 'Pesan ulang',
+        text: 'Catat kode dan warna yang disukai pelanggan. Saat ingin memesan lagi, kirimkan kode tersebut dan jumlah yang dibutuhkan agar kami bisa mengecek ketersediaannya.',
+      },
     ],
-    steps: ['Pilih tas di katalog dan klik “Simpan pilihan”.', 'Buka daftar penawaran, isi jumlah, kontak, dan kota tujuan.', 'Kirim permintaan, lalu diskusikan harga dan detail pesanan bersama tim.'],
-    note: 'Ketentuan mulai 1 pcs berlaku untuk koleksi LOONG JUMP. Untuk tas custom dengan brand sendiri, jumlah minimum dibahas sesuai desain dan kebutuhan produksi.',
+    note: 'Harga grosir mulai 1 pcs berlaku untuk koleksi LOONG JUMP. Untuk tas dengan merek sendiri, minimum pesanan mengikuti kebutuhan produksi.',
+    message:
+      'Halo tim LOONG JUMP, saya ingin melihat katalog tas untuk toko saya. Boleh minta informasi harga grosir, stok warna, dan ongkir?',
+    chat: 'Tanya tim grosir di WhatsApp',
   },
   {
-    slug: 'tas-custom-oem', title: 'Tas Custom & OEM untuk Brand Anda | LOONG JUMP',
-    description: 'Kembangkan tas custom dengan logo dan brand Anda bersama LOONG JUMP. Diskusikan bahan, desain, sampel, minimum pesanan, dan jadwal produksi.',
-    label: 'KOLEKSI DENGAN IDENTITAS ANDA', heading: 'Dari ide Anda, menjadi tas untuk brand sendiri.',
-    intro: `Layanan tas custom dan OEM membantu Anda mengembangkan koleksi dengan identitas sendiri. Tim kami membawa ${siteConfig.teamExperienceYears} tahun pengalaman dalam pembuatan tas dan produk kulit untuk membahas desain, pilihan bahan, dan detail yang Anda inginkan.`,
+    slug: 'tas-custom-oem',
+    navLabel: 'OEM',
+    title: 'Tas Custom & OEM untuk Brand Anda | LOONG JUMP',
+    description:
+      'Kembangkan tas custom dengan logo dan merek Anda bersama LOONG JUMP. Diskusikan bahan, desain, sampel, minimum pesanan, dan jadwal produksi.',
+    label: 'Pengembangan koleksi · OEM',
+    heading: 'Tas custom untuk',
+    emphasis: 'merek Anda.',
+    intro:
+      'Ceritakan siapa yang akan memakai tas Anda dan apa yang perlu dibawa. Dari situ kita bisa membahas bentuk, bahan, hingga letak logo.',
+    image: '/images/craft/stitching-detail.webp',
+    alt: 'Contoh pengerjaan jahitan komponen tas dengan mesin jahit',
+    action: 'Diskusikan desain & sampel',
+    hint: 'Minimum pesanan dan jadwal produksi ditentukan sesuai desain, bahan, dan jumlah.',
+    secondary: { label: 'Lihat layanan OEM', href: '/#oem' },
+    guide: 'Sebelum tas masuk produksi.',
     sections: [
-      { heading: 'Apa yang bisa dibahas?', text: 'Mulai dari model tas, bahan, warna, penempatan logo, aksesori, hingga kemasan. Bawa gambar referensi atau ceritakan ide Anda. Kami akan membahas pilihan yang sesuai dengan kebutuhan koleksi dan kemampuan produksi.' },
-      { heading: 'Sampel sebelum produksi', text: 'Sampaikan apakah Anda memerlukan sampel untuk menilai ukuran, bahan, jahitan, dan fungsi tas. Biaya sampel, proses revisi, serta persetujuan detail dibicarakan bersama sebelum proyek dimulai.' },
-      { heading: 'Jumlah minimum dan waktu pengerjaan', text: 'Setiap desain memiliki kebutuhan produksi berbeda. Karena itu, minimum pesanan dan jadwal ditentukan setelah desain, bahan, dan jumlah dibahas. Ketentuan grosir mulai 1 pcs untuk koleksi LOONG JUMP tidak otomatis berlaku untuk pesanan OEM.' },
+      {
+        heading: 'Ceritakan kebutuhan Anda',
+        text: 'Tuliskan jenis tas, perkiraan jumlah, dan rencana peluncuran. Belum punya sketsa? Jelaskan model yang Anda bayangkan, termasuk warna dan kemasannya.',
+      },
+      {
+        heading: 'Bahas sampel',
+        text: 'Bila perlu sampel untuk menilai ukuran, jahitan, dan fungsi tas, tanyakan biaya, waktu pengerjaan, dan proses revisinya terlebih dahulu.',
+      },
+      {
+        heading: 'Sepakati rincian produksi',
+        text: 'Tinjau penawaran, spesifikasi, dan jadwal bersama tim. Ketentuan mulai 1 pcs khusus untuk koleksi LOONG JUMP. Minimum pesanan OEM dibahas per desain.',
+      },
     ],
-    steps: ['Ceritakan jenis tas, target pengguna, dan perkiraan jumlah yang Anda butuhkan.', 'Siapkan referensi desain, logo, bahan, dan target waktu peluncuran bila sudah ada.', 'Diskusikan sampel, penawaran, dan jadwal dengan tim sebelum menyetujui produksi.'],
-    note: 'Belum punya desain lengkap? Tidak apa-apa. Mulai dengan kebutuhan brand Anda, lalu bicarakan kemungkinan pengembangannya bersama kami.',
+    note: `Tim teknis kami memiliki ${siteConfig.teamExperienceYears} tahun pengalaman dalam pembuatan tas dan produk kulit. Jika sudah ada gambar referensi atau logo, Anda bisa membagikannya saat berdiskusi dengan tim.`,
+    message:
+      'Halo tim LOONG JUMP, saya ingin membuat tas untuk merek sendiri. Boleh kita bahas pilihan bahan, pembuatan sampel, dan minimum pesanan?',
+    chat: 'Bahas proyek OEM di WhatsApp',
   },
   {
-    slug: 'pabrik-tas-yogyakarta', title: 'Pabrik Tas di Sleman, Yogyakarta | LOONG JUMP',
-    description: 'Kenali pabrik tas LOONG JUMP di Sleman, Yogyakarta. Informasi lokasi, pengalaman tim, layanan grosir dan OEM, serta cara mengatur kunjungan.',
-    label: 'PABRIK LOKAL · INDONESIA', heading: 'Kenali pabrik tas kami di Yogyakarta.',
-    intro: `Pabrik LOONG JUMP berada di ${siteConfig.factoryLocation} dan dikelola oleh ${siteConfig.factoryCompanyName}. Dengan area seluas ${siteConfig.factoryAreaM2.toLocaleString('id-ID')} m², pabrik menangani produksi, pemeriksaan kualitas, pengemasan, dan persiapan barang.`,
+    slug: 'pabrik-tas-yogyakarta',
+    navLabel: 'Pabrik',
+    title: 'Pabrik Tas di Sleman, Yogyakarta | LOONG JUMP',
+    description:
+      'Kenali pabrik tas LOONG JUMP di Sleman, Yogyakarta. Informasi lokasi, pengalaman tim, layanan grosir dan OEM, serta cara mengatur kunjungan.',
+    label: 'LOONG JUMP · Indonesia',
+    heading: 'Pabrik tas di',
+    emphasis: 'Sleman, Yogyakarta.',
+    intro: `Kami telah melayani lebih dari ${siteConfig.storesServedMoreThan} toko ritel dan grosir di Indonesia. Pilih tas untuk etalase, tanyakan stok untuk pesanan ulang, atau bahas produksi dengan merek Anda.`,
+    image: '/images/craft/workshop-overview.webp',
+    alt: 'Contoh ruang produksi dengan deretan meja kerja dan mesin jahit',
+    action: 'Minta penawaran grosir',
+    hint: 'Koleksi LOONG JUMP mulai 1 pcs. Minimum pesanan OEM dibahas terpisah.',
+    secondary: { label: 'Lihat proses pembuatan tas', href: '/#pabrik' },
+    guide: 'Kenali tim di balik koleksi.',
     sections: [
-      { heading: 'Keahlian yang tumbuh dari pengalaman', text: `Tim kami memiliki ${siteConfig.teamExperienceYears} tahun pengalaman dalam pembuatan tas dan produk kulit. Pengalaman tersebut menjadi bekal untuk mengerjakan detail dan membahas kebutuhan koleksi bersama pelanggan.` },
-      { heading: 'Grosir dan pengembangan koleksi', text: `LOONG JUMP melayani pembelian koleksi dengan harga grosir mulai 1 pcs serta pengembangan tas custom melalui layanan OEM. Kami telah melayani lebih dari ${siteConfig.storesServedMoreThan} toko retail dan grosir di Indonesia. Untuk harga, stok, dan kebutuhan koleksi, tim penjualan ${siteConfig.salesCompanyName} siap membantu.` },
-      { heading: 'Ingin berkunjung?', text: `Alamat pabrik: ${siteConfig.factoryAddress}, Indonesia. Hubungi tim penjualan terlebih dahulu untuk mengatur waktu kunjungan. Kantor penjualan berada di Jakarta Barat; pastikan lokasi pertemuan saat membuat janji.` },
+      {
+        heading: 'Produksi di Sleman',
+        text: `${siteConfig.factoryCompanyName} mengelola pabrik seluas ${siteConfig.factoryAreaM2.toLocaleString('id-ID')} m² di ${siteConfig.factoryLocation}. Di sini kami menangani produksi, pemeriksaan kualitas, dan pengemasan.`,
+      },
+      {
+        heading: 'Pengembangan produk',
+        text: `Tim teknis kami memiliki ${siteConfig.teamExperienceYears} tahun pengalaman dalam pembuatan tas dan produk kulit. Bahas bahan, detail jahitan, dan kebutuhan sampel untuk koleksi Anda.`,
+      },
+      {
+        heading: 'Kunjungan dengan janji',
+        text: 'Sampaikan tujuan kunjungan, tanggal, dan jumlah tamu. Konfirmasikan waktu dan lokasi dengan tim kami sebelum berangkat. Kantor penjualan berada di Jakarta Barat.',
+      },
     ],
-    steps: ['Hubungi tim melalui WhatsApp atau email dan sampaikan tujuan kunjungan.', 'Konfirmasikan tanggal, jumlah tamu, serta lokasi pertemuan.', 'Siapkan model atau referensi yang ingin dibahas agar pertemuan lebih bermanfaat.'],
-    note: `Tim penjualan dapat dihubungi ${siteConfig.serviceHours}. Penjualan dikelola oleh ${siteConfig.salesCompanyName}; produksi dikelola oleh ${siteConfig.factoryCompanyName}, badan hukum terpisah dalam grup yang sama.`,
+    note: `Pabrik kami berlokasi di ${siteConfig.factoryAddress}, Indonesia.`,
+    message:
+      'Halo tim LOONG JUMP, saya ingin mengatur kunjungan ke pabrik di Sleman. Boleh saya cek jadwal dan lokasi pertemuan?',
+    chat: 'Atur kunjungan lewat WhatsApp',
   },
 ];

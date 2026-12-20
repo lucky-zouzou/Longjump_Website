@@ -1,0 +1,55 @@
+.quote-entry .quote-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.quote-entry .button-primary,
+.quote-entry .quote-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.35;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.quote-entry .button-primary {
+  padding: 14px 22px;
+  background: #104c39;
+  color: #fffef9;
+  border-radius: 4px;
+}
+
+.quote-entry .button-primary:hover {
+  background: #0c3529;
+}
+
+.quote-entry .quote-save {
+  font-size: 14px;
+  gap: 6px;
+  color: #104c39;
+}
+
+.quote-entry .quote-save:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+@media (max-width: 520px) {
+  .quote-entry .quote-options {
+    gap: 4px 12px;
+  }
+  .quote-entry .button-primary {
+    flex: 1;
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  .quote-entry .quote-save {
+    font-size: 13px;
+  }
+}

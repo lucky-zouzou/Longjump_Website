@@ -8,6 +8,7 @@ import {
   languageSelector,
 } from './i18n.js';
 import { captureDrafts, restoreDrafts } from './drafts.js';
+import { browserRequestId } from './request-id.js';
 import { noteImageMarkup, renderNoteImages, chooseNoteImages, removeNoteImage, noteImagePayload, resetNoteImages } from './followup-images.js';
 let roles, kinds, statuses, contentStates, labels, tabs, feedbackStates;
 function refreshLabels() {
@@ -95,6 +96,7 @@ const state = {
   days: 30,
   offset: 0,
   status: '',
+  topic: '',
   scope: '',
   q: '',
   kind: '',
@@ -294,19 +296,31 @@ async function dashboard() {
       )}</div></section><p class="mobile-hint">${t('手机浏览器菜单 → 添加到主屏幕，即可使用移动工作台。需要联网，不离线保存客户资料。')}<a href="/signout-with-chatgpt">${t('退出登录 ↗')}</a></p>`
   );
 }
+function leadFilters() {
+  const { status, topic, scope, q } = state;
+  return { status, topic, scope, q };
+}
+const leadTopics = () => ({ Grosir: t('批发'), 'OEM & Custom': t('OEM 定制') });
+function leadTopicSummary(lead) {
+  const { oemImageCount, quantity, items } = lead.details;
+  const summary = lead.topic === 'OEM & Custom'
+    ? [quantity && `${quantity} pcs`, oemImageCount && t('参考图 {0} 张', [oemImageCount])].filter(Boolean).join(' · ')
+    : `${items?.length || 0}${t(' 款产品')}`;
+  return e(leadTopics()[lead.topic] || lead.topic) + (summary ? `<small>${e(summary)}</small>` : '');
+}
 async function leads() {
-  const d = await api(
-    `leads?status=${state.status}&scope=${state.scope}&offset=${state.offset}&q=${encodeURIComponent(state.q)}`,
-  );
+  const [d, sync] = await Promise.all([
+    api(`leads?${new URLSearchParams({ ...leadFilters(), offset: state.offset })}`),
+    manager() ? api('admin-sync') : null,
+  ]);
   state.leads = d.leads;
-  const sync=manager()?await api('admin-sync'):null;
   return (
     heading(
       t('每一次询盘，都有下一步。'),
       t('统一记录网站、WhatsApp、邮件、电话与展会线索。'),
       button(t('导出当前筛选结果'), 'export-leads') + button(t('＋ 录入询盘'), 'new-lead', '', true),
     ) +
-    `${sync?`<div class="notice">${t('Admin 自动同步')} · ${sync.configured?t('已配置'):t('待配置')} · ${t('已送达')} ${sync.delivered||0} / ${sync.total||0} · ${t('待同步')} ${sync.pending||0} · ${t('自动重试')} ${sync.retrying||0}${sync.configured?'':` · ${t('请管理员完成服务器同步配置，询盘已保留在队列中。')}`}</div>`:''}<section class="panel leads-panel"><form id="lead-filter" class="toolbar"><input name="q" value="${e(state.q)}" placeholder="${t('搜索联系人、公司或询盘编号')}" aria-label="${t('搜索询盘')}"><select name="status" aria-label="${t('询盘状态')}">${options({ '': t('全部状态'), ...statuses }, state.status)}</select><select name="scope" aria-label="${t('归属')}">${options(manager() ? { '': t('全部询盘'), mine: t('我负责的'), pool: t('公共池') } : { '': t('我负责的') }, state.scope)}</select><button class="btn">${t('筛选')}</button>${button('↻', 'refresh')}</form><p class="subtitle export-hint">${t('导出包含全部匹配询盘的资料、跟进文字与图片，可打印或存为 PDF。')}</p>${table(
+    `${sync?`<div class="notice">${t('Admin 自动同步')} · ${sync.configured?t('已配置'):t('待配置')} · ${t('已送达')} ${sync.delivered||0} / ${sync.total||0} · ${t('待同步')} ${sync.pending||0} · ${t('自动重试')} ${sync.retrying||0}${sync.configured?'':` · ${t('请管理员完成服务器同步配置，询盘已保留在队列中。')}`}</div>`:''}<section class="panel leads-panel"><form id="lead-filter" class="toolbar"><input name="q" value="${e(state.q)}" placeholder="${t('搜索联系人、公司或询盘编号')}" aria-label="${t('搜索询盘')}"><select name="topic" aria-label="${t('需求类型')}">${options({ '': t('全部需求'), ...leadTopics() }, state.topic)}</select><select name="status" aria-label="${t('询盘状态')}">${options({ '': t('全部状态'), ...statuses }, state.status)}</select><select name="scope" aria-label="${t('归属')}">${options(manager() ? { '': t('全部询盘'), mine: t('我负责的'), pool: t('公共池') } : { '': t('我负责的') }, state.scope)}</select><button class="btn">${t('筛选')}</button>${button('↻', 'refresh')}</form><p class="subtitle export-hint">${t('导出包含全部匹配询盘的资料、跟进文字与图片，可打印或存为 PDF。')}</p>${table(
       [
         t('客户 / 编号'),
         t('采购需求'),
@@ -319,12 +333,14 @@ async function leads() {
       ],
       d.leads.map((l) => [
         `<span class="title">${e(l.details.name)}</span><small>${e(l.details.company || l.id)}</small>`,
-        `${e(l.topic)}<small>${l.details.items?.length || 0}${t(' 款产品')}</small>`,
+        leadTopicSummary(l),
         tag(statuses[l.status], l.status === 'new' ? 'warn' : ''),
         e(person(l.assignee)),
         `${e(labels[l.source] || l.source)}<small>${e(labels[l.country] || l.country)}</small>`,
         e(date(l.created_at)),
-        l.adminSync?.delivered_generation===l.adminSync?.generation?tag(t('已送达')):tag(l.adminSync?.attempts?t('自动重试'):t('待同步'),'warn'),
+        !l.adminSync ? tag(t('未找到同步记录'), 'warn') :
+          l.adminSync.delivered_generation === l.adminSync.generation ? tag(t('已送达')) :
+            tag(l.adminSync.attempts ? t('自动重试') : t('待同步'), 'warn'),
         button(t('查看 / 跟进'), 'lead', l.id),
       ]),
     )}<div class="pagination"><span>${t('共 ')}${d.total}${t(' 条 · 第 ')}${Math.floor(state.offset / 50) + 1}${t(' 页')}</span><div class="actions"><button class="btn" data-action="prev" ${!state.offset ? 'disabled' : ''}>${t('上一页')}</button><button class="btn" data-action="next" ${!d.hasMore ? 'disabled' : ''}>${t('下一页')}</button></div></div></section>`
@@ -645,14 +661,18 @@ async function render(quiet = false) {
     lockLanguage(-1);
   }
 }
+function attachmentGallery(images = []) {
+  if (!images.length) return '';
+  return `<div class="note-images">${images.map((image) => `<figure><a href="${e(image.url)}" data-preview-src="${e(image.url)}" data-preview-name="${e(image.filename)}" aria-label="${t('查看大图')}: ${e(image.filename)}"><img src="${e(image.url)}" alt="${e(image.filename)}" loading="lazy"></a><figcaption>${e(image.filename)}</figcaption></figure>`).join('')}</div>`;
+}
 function renderNotes() {
-  return state.notes.length ? state.notes.map(n => `<article class="note"><small>${e(n.name || n.actor)} · ${e(labels[n.channel] || n.channel)} · ${e(date(n.created_at))}</small><p class="note-text">${e(n.message || t('图片反馈'))}</p><div class="note-images">${(n.images || []).map(image => `<figure><a href="${e(image.url)}" data-preview-src="${e(image.url)}" data-preview-name="${e(image.filename)}" aria-label="${t('查看大图')}: ${e(image.filename)}"><img src="${e(image.url)}" alt="${e(image.filename)}" loading="lazy"></a><figcaption>${e(image.filename)}</figcaption></figure>`).join('')}</div></article>`).join('') : empty(t('暂无沟通记录'));
+  return state.notes.length ? state.notes.map(n => `<article class="note"><small>${e(n.name || n.actor)} · ${e(labels[n.channel] || n.channel)} · ${e(date(n.created_at))}</small><p class="note-text">${e(n.message || t('图片反馈'))}</p>${attachmentGallery(n.images)}</article>`).join('') : empty(t('暂无沟通记录'));
 }
 function moreNotesButton() {
   return state.notesHasMore ? button(t('加载更早的跟进记录'), 'more-notes') : '';
 }
 function exportReport(id = '') {
-  const params = new URLSearchParams(id ? { id, lang:getLanguage() } : { status:state.status, scope:state.scope, q:state.q, lang:getLanguage() });
+  const params = new URLSearchParams(id ? { id, lang:getLanguage() } : { ...leadFilters(), lang:getLanguage() });
   // Open synchronously from the click. The protected endpoint rechecks permissions.
   window.open(`/api/ops/leads/report?${params}`, '_blank', 'noopener');
 }
@@ -670,17 +690,18 @@ async function openLead(id) {
       : `https://wa.me/${d.contact.replace(/\D/g, '').replace(/^0/, '62')}?text=${encodeURIComponent(message)}`;
   modal(
     t('询盘详情与跟进'),
-    `<div class="detail"><strong>${e(d.name)} · ${e(d.company)}</strong>
+    `<div class="detail"><strong>${e([d.name, d.company].filter(Boolean).join(' · '))}</strong>
 ${e(d.contactType)}：${e(d.contact)}
-${e(d.city)} · ${e(l.country)}
+${e([d.city, labels[l.country] || l.country].filter(Boolean).join(' · '))}
 ${e(l.id)}
-${e(d.note)}
-${e((d.items || []).map((i) => `${i.name || i.productId} × ${i.quantity}`).join('\n'))}
-${e(
-  Object.entries(d.customFields || {})
-    .map(([k, v]) => `${k}：${v}`)
-    .join('\n'),
-)}</div><div class="actions"><a class="btn" href="${e(href)}" target="_blank" rel="noreferrer">${t('打开 ')}${e(d.contactType)}${t(' 回复 ↗')}</a>${button(t('导出本客户'), 'export-lead', l.id)}</div><p class="subtitle">${t('打开回复草稿后，由你在邮件或 WhatsApp 中确认发送。')}</p>${form('lead', `<div class="form-grid">${select(t('跟进状态'), 'status', statuses, l.status)}${manager() ? select(t('分配负责人'), 'assignee', assignees(), l.assignee || '') : ''}</div>${textarea(t('内部摘要'), 'note', l.sales_note)}`)}<hr><h3>${t('沟通记录')} · ${state.notesTotal}</h3><div id="note-history">${renderNotes()}</div><div id="note-history-more">${moreNotesButton()}</div><form data-form="note">${select(t('沟通渠道'), 'channel', { internal: t('内部备注'), email: t('邮件'), whatsapp: 'WhatsApp', phone: t('电话') })}${textarea(t('记录沟通内容（保存记录，不发送消息）'), 'message')}${noteImageMarkup()}<p class="form-error" role="alert"></p><button type="submit" class="btn primary">${t('保存沟通记录')}</button></form>`,
+${e([
+  leadTopics()[l.topic] || l.topic,
+  d.quantity && `${t('计划数量')} · ${d.quantity} pcs`,
+  d.timeline && `${t('采购时间')} · ${d.timeline}`,
+  d.note,
+  ...(d.items || []).map((i) => `${i.name || i.productId} × ${i.quantity}`),
+  ...Object.entries(d.customFields || {}).map(([k, v]) => `${k}：${v}`),
+].filter(Boolean).join('\n'))}</div>${history.oemImages?.length ? `<section><h3>${t('客户提供的 OEM 参考图')} · ${history.oemImages.length}</h3>${attachmentGallery(history.oemImages)}</section>` : ''}<div class="actions"><a class="btn" href="${e(href)}" target="_blank" rel="noreferrer">${t('打开 ')}${e(d.contactType)}${t(' 回复 ↗')}</a>${button(t('导出本客户'), 'export-lead', l.id)}</div><p class="subtitle">${t('打开回复草稿后，由你在邮件或 WhatsApp 中确认发送。')}</p>${form('lead', `<div class="form-grid">${select(t('跟进状态'), 'status', statuses, l.status)}${manager() ? select(t('分配负责人'), 'assignee', assignees(), l.assignee || '') : ''}</div>${textarea(t('内部摘要'), 'note', l.sales_note)}`)}<hr><h3>${t('沟通记录')} · ${state.notesTotal}</h3><div id="note-history">${renderNotes()}</div><div id="note-history-more">${moreNotesButton()}</div><form data-form="note">${select(t('沟通渠道'), 'channel', { internal: t('内部备注'), email: t('邮件'), whatsapp: 'WhatsApp', phone: t('电话') })}${textarea(t('记录沟通内容（保存记录，不发送消息）'), 'message')}${noteImageMarkup()}<p class="form-error" role="alert"></p><button type="submit" class="btn primary">${t('保存沟通记录')}</button></form>`,
   );
   renderNoteImages();
 }
@@ -730,7 +751,7 @@ function newLead() {
     t('录入外部渠道询盘'),
     form(
       'new-lead',
-      `<div class="form-grid">${field(t('联系人'), 'name', '', 'text', true)}${field(t('公司 / 店铺'), 'company')}${select(t('询盘来源'), 'source', { email: t('邮件'), whatsapp: 'WhatsApp', phone: t('电话'), exhibition: t('展会'), other: t('其他') })}${select(t('联系方式类型'), 'contactType', { Email: t('邮箱'), WhatsApp: 'WhatsApp' })}${field(t('联系方式'), 'contact', '', 'text', true)}${field(t('城市'), 'city')}${field(t('国家 / 地区'), 'country')}${select(t('需求类型'), 'topic', { Grosir: t('批发'), 'OEM & Custom': t('OEM 定制') })}</div>${textarea(t('采购需求'), 'note')}<p class="subtitle">${t('仅录入客户已提供给你的商业联系资料。销售录入的询盘归本人，经理录入的询盘遵循自动分配设置。')}</p>`,
+      `<div class="form-grid">${field(t('联系人'), 'name', '', 'text', true)}${field(t('公司 / 店铺'), 'company')}${select(t('询盘来源'), 'source', { email: t('邮件'), whatsapp: 'WhatsApp', phone: t('电话'), exhibition: t('展会'), other: t('其他') })}${select(t('联系方式类型'), 'contactType', { Email: t('邮箱'), WhatsApp: 'WhatsApp' })}${field(t('联系方式'), 'contact', '', 'text', true)}${field(t('城市'), 'city')}${field(t('国家 / 地区'), 'country')}${select(t('需求类型'), 'topic', leadTopics())}</div>${textarea(t('采购需求'), 'note')}<p class="subtitle">${t('仅录入客户已提供给你的商业联系资料。销售录入的询盘归本人，经理录入的询盘遵循自动分配设置。')}</p>`,
     ),
   );
 }
@@ -880,6 +901,7 @@ document.addEventListener('submit', async (event) => {
     const d = new FormData(f);
     state.q = d.get('q');
     state.status = d.get('status');
+    state.topic = d.get('topic');
     state.scope = d.get('scope');
     state.offset = 0;
     void render();
@@ -894,7 +916,8 @@ document.addEventListener('submit', async (event) => {
   b.disabled = true;
   f.querySelector('.form-error').textContent = '';
   try {
-    if (action === 'promotion')
+    if (action === 'promotion') {
+      if (typeof d.day !== 'string' || !d.day) throw Error(t('日期无效'));
       await api('promotions', state.editing.id ? 'PATCH' : 'POST', {
         ...d,
         id: state.editing.id,
@@ -903,6 +926,7 @@ document.addEventListener('submit', async (event) => {
         regularPrice: d.regularPrice ? Number(d.regularPrice) : null,
         startsAt: new Date(d.day + 'T00:00:00+07:00').toISOString(),
       });
+    }
     if (action === 'feedback')
       await api('community', 'PATCH', {
         ...d,
@@ -921,7 +945,7 @@ document.addEventListener('submit', async (event) => {
       const leadDraft = captureDrafts($('#dialog-body form[data-form=lead]'));
       const payload = { ...d, id: state.editing.id, images: noteImagePayload() };
       const fingerprint = JSON.stringify(payload);
-      if (state.noteRequest?.fingerprint !== fingerprint) state.noteRequest = { fingerprint, key:crypto.randomUUID() };
+      if (state.noteRequest?.fingerprint !== fingerprint) state.noteRequest = { fingerprint, key:browserRequestId() };
       await api('notes', 'POST', { ...payload, requestKey:state.noteRequest.key });
       resetNoteImages(); renderNoteImages(); f.elements.message.value = ''; state.noteRequest = null;
       toast(t('沟通记录已保存'));

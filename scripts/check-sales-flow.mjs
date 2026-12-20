@@ -60,8 +60,18 @@ try {
   await page.locator('.receipt-number').waitFor();
   const browserReference = await page.locator('.receipt-number').innerText();
   assert.equal(browserReference, lostReceipt, 'Retry returns the receipt committed before the lost response');
-  const wa = await page.locator('.inquiry-success a.button').getAttribute('href');
-  assert(new URL(wa).searchParams.get('text').includes(browserReference));
+  const wa = page.locator('.inquiry-success a.button');
+  assert.equal(new URL(await wa.getAttribute('href')).search, '');
+  const message = await wa.evaluate(link => {
+    const original = window.open;
+    let href;
+    try {
+      window.open = url => { href = url; return null; };
+      link.click();
+      return new URL(href).searchParams.get('text');
+    } finally { window.open = original; }
+  });
+  assert.ok(message.includes(browserReference));
   await page.screenshot({ path: `${output}/inquiry-success-desktop.png` });
   await page.locator('.inquiry-dialog > [data-slot=dialog-close]').click();
   assert.equal(await page.locator('.selection-badge').count(), 0);

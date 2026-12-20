@@ -1,8 +1,144 @@
+import Link from 'next/link';
+import { siteConfig } from '@/lib/site-content';
 import { BrandLogo } from '@/components/brand-logo';
 import { pageMetadata } from '@/lib/seo';
-export const metadata = pageMetadata('Privasi & Data Pelanggan | LOONG JUMP', 'Cara LOONG JUMP menggunakan data permintaan penawaran, pilihan privasi statistik, dan kontak untuk memperbarui atau menghapus data Anda.', '/privasi');
-import { siteConfig } from '@/lib/site-content';
+export const metadata = pageMetadata(
+  'Privasi & Data Pelanggan | LOONG JUMP',
+  'Cara LOONG JUMP menggunakan data permintaan penawaran, pilihan privasi statistik, dan kontak untuk memperbarui atau menghapus data Anda.',
+  '/privasi',
+);
 
 export default function PrivacyPage() {
-  return <main className="privacy-page"><a className="wordmark" href="/"><BrandLogo /></a><p className="eyebrow">INFORMASI PERMINTAAN PEMBELIAN</p><h1>Privasi kontak Anda.</h1><p>Formulir permintaan dikelola oleh {siteConfig.salesCompanyName}, tim penjualan LOONG JUMP di Indonesia.</p><h2>Data yang Anda berikan</h2><p>Kami menyimpan nama, kontak WhatsApp atau email, kota tujuan, pilihan produk dan jumlah, serta rincian usaha atau proyek yang Anda isi. Kami menggunakan data ini untuk menghubungi Anda, menyiapkan penawaran, dan mencatat tindak lanjut permintaan.</p><h2>Masukan komunitas</h2><p>Jika Anda mengirim masukan, kami menyimpan nama tampilan, isi masukan, topik, pilihan izin publikasi, serta kontak opsional untuk ditinjau dan ditindaklanjuti. Kontak tidak ditampilkan di komunitas. Nama tampilan, masukan, dan balasan tim hanya dipublikasikan setelah Anda memberikan izin dan kiriman ditinjau. Anda dapat meminta penarikan publikasi atau penghapusan melalui email kami dengan menyertakan nomor masukan.</p><h2>Akses & penyimpanan</h2><p>Permintaan disimpan dalam database situs dan tersedia untuk akun pengelola yang diizinkan. Pilihan model dan jumlah dapat tersimpan di perangkat Anda agar tidak hilang saat menjelajahi koleksi. Nama dan kontak tidak disimpan dalam penyimpanan lokal browser oleh formulir ini.</p><h2>WhatsApp & layanan lain</h2><p>Jika Anda memilih tautan WhatsApp, email, official shop, atau peta, layanan tersebut menggunakan ketentuan privasinya sendiri. Pesan WhatsApp hanya dikirim ketika Anda mengirimkannya di layanan tersebut.</p><h2>Statistik kunjungan</h2><p>Dengan persetujuan Anda, kami mencatat halaman yang dikunjungi, sumber situs perujuk tanpa parameter URL, jenis perangkat, waktu, dan kode sesi acak. Statistik tidak menyimpan IP mentah atau isi formulir. Data kunjungan disimpan hingga 180 hari dan wilayah yang tidak tersedia ditandai belum diketahui. Anda dapat mengubah persetujuan melalui “Preferensi privasi” di bagian bawah situs. Pilihan penolakan pelacakan browser juga dihormati.</p><h2>Pengukuran iklan</h2><p>Situs ini menggunakan Google Tag Manager untuk mengelola tag pengukuran iklan dan kunjungan. Data yang dikirim ke layanan pihak ketiga bergantung pada tag yang diaktifkan oleh pengelola. Pilihan statistik internal di situs ini hanya mengatur statistik internal, bukan seluruh tag pihak ketiga. Informasi penggunaan data oleh Google tersedia dalam <a href="https://policies.google.com/privacy">Kebijakan Privasi Google</a>.</p><h2>Asisten AI opsional</h2><p>Jika tersedia dan Anda menyetujuinya, pertanyaan beserta percakapan terbaru dikirim ke OpenAI untuk menghasilkan jawaban. Jangan memasukkan informasi sensitif. Situs tidak menyimpan transkrip AI di database; jawaban bisa keliru dan harga, stok, serta jadwal tetap harus dikonfirmasi oleh tim manusia. Penggunaan AI tunduk pula pada kebijakan penyedia.</p><h2>Perbaikan atau penghapusan data</h2><p>Untuk memperbarui atau meminta penghapusan permintaan Anda, hubungi <a href={`mailto:${siteConfig.businessEmail}`}>{siteConfig.businessEmail}</a> dan sertakan nomor permintaan. Jangan sertakan kata sandi, rincian kartu, atau data pembayaran dalam formulir.</p><a className="button button-primary" href="/">Kembali ke koleksi</a></main>;
+  return (
+    <main className="privacy-page">
+      <Link className="wordmark" href="/" prefetch={false}>
+        <BrandLogo />
+      </Link>
+      <p className="eyebrow">INFORMASI PERMINTAAN PEMBELIAN</p>
+      <h1>Privasi kontak Anda.</h1>
+      <p>
+        Formulir permintaan dikelola oleh {siteConfig.salesCompanyName}, tim
+        penjualan LOONG JUMP di Indonesia.
+      </p>
+      <h2>Data yang Anda berikan</h2>
+      <p>
+        Kami menyimpan nama, kontak WhatsApp atau email, kota tujuan, pilihan
+        produk dan jumlah, serta rincian usaha atau proyek yang Anda isi. Kami
+        menggunakan data ini untuk menghubungi Anda, menyiapkan penawaran, dan
+        mencatat tindak lanjut permintaan.
+      </p>
+      <h2>Gambar referensi OEM</h2>
+      <p>
+        Jika Anda mengunggah foto sampel atau desain, kami menyimpannya bersama
+        permintaan Anda. Hanya tim penjualan yang berwenang yang dapat
+        melihatnya untuk menyiapkan penawaran dan menindaklanjuti proyek,
+        termasuk melalui laporan internal. Gambar tidak ditampilkan di katalog
+        atau komunitas. Unggah hanya materi yang boleh Anda bagikan dan hindari
+        data pribadi yang tidak diperlukan.
+      </p>
+      <h2>Masukan komunitas</h2>
+      <p>
+        Jika Anda mengirim masukan, kami menyimpan nama tampilan, isi masukan,
+        topik, pilihan izin publikasi, serta kontak opsional untuk ditinjau dan
+        ditindaklanjuti. Kontak tidak ditampilkan di komunitas. Nama tampilan,
+        masukan, dan balasan tim hanya dipublikasikan setelah Anda memberikan
+        izin dan kiriman ditinjau. Anda dapat meminta penarikan publikasi atau
+        penghapusan melalui email kami dengan menyertakan nomor masukan.
+      </p>
+      <h2>Akses & penyimpanan</h2>
+      <p>
+        Permintaan disimpan dalam database situs dan tersedia untuk akun
+        pengelola yang diizinkan. Pilihan model dan jumlah dapat tersimpan di
+        perangkat Anda agar tidak hilang saat menjelajahi koleksi. Nama dan
+        kontak tidak disimpan dalam penyimpanan lokal browser oleh formulir ini.
+      </p>
+      <h2>Perlindungan formulir</h2>
+      <p>
+        Jika diaktifkan, Cloudflare Turnstile membantu melindungi formulir
+        penawaran dan masukan komunitas dari kiriman otomatis. Untuk pemeriksaan
+        ini, Cloudflare memproses sinyal teknis seperti alamat IP, identitas
+        browser, dan asal situs. Pemeriksaan keamanan ini terpisah dari pilihan
+        statistik. Lihat{' '}
+        <a
+          href="https://developers.cloudflare.com/turnstile/reference/turnstile-privacy-addendum/"
+          rel="noreferrer"
+        >
+          ketentuan privasi Cloudflare Turnstile
+        </a>
+        .
+      </p>
+      <h2>WhatsApp & layanan lain</h2>
+      <p>
+        Jika Anda memilih tautan WhatsApp, email, official shop, atau peta,
+        layanan tersebut menggunakan ketentuan privasinya sendiri. Pesan
+        WhatsApp hanya dikirim ketika Anda mengirimkannya di layanan tersebut.
+      </p>
+      <h2>Statistik kunjungan</h2>
+      <p>
+        Dengan persetujuan Anda, kami mencatat halaman yang dikunjungi, sumber
+        situs perujuk tanpa parameter URL, jenis perangkat, waktu, dan kode sesi
+        acak. Statistik internal ini tidak menyimpan IP mentah atau isi
+        formulir. Data kunjungan disimpan hingga 180 hari dan wilayah yang tidak
+        tersedia ditandai belum diketahui. Anda dapat mengubah persetujuan
+        melalui “Preferensi privasi” di bagian bawah situs. Preferensi Do Not
+        Track dan Global Privacy Control menonaktifkan statistik internal dan
+        Microsoft Clarity.
+      </p>
+      <h2>Peta klik & rekaman sesi</h2>
+      <p>
+        Jika tersedia dan Anda mengizinkan keduanya, kami menggunakan{' '}
+        <a
+          href="https://privacy.microsoft.com/id-id/privacystatement"
+          rel="noreferrer"
+        >
+          Microsoft Clarity
+        </a>{' '}
+        untuk melihat cara pengunjung menelusuri halaman publik, termasuk klik,
+        gulir, dan tahapan permintaan penawaran. Clarity menggunakan cookie
+        analitik dan dapat memproses data perangkat serta interaksi. Isian
+        formulir, gambar desain, dan isi percakapan disamarkan. Kami tidak
+        menyertakan kontak atau nomor permintaan dalam peristiwa analitik.
+      </p>
+      <p>
+        Pilih “Hanya internal” untuk mengizinkan statistik situs tanpa rekaman
+        Clarity atau “Tolak” untuk menolak keduanya. Anda tetap dapat mengajukan
+        penawaran. Untuk menarik izin yang sudah diberikan, buka “Preferensi
+        privasi” di bagian bawah halaman dan pilih kembali.
+      </p>
+      <h2>Pengukuran iklan</h2>
+      <p>
+        Situs ini menggunakan Google Tag Manager untuk mengelola tag pengukuran
+        iklan dan kunjungan. Data yang dikirim ke layanan pihak ketiga
+        bergantung pada tag yang diaktifkan oleh pengelola. Preferensi statistik
+        di situs ini mengatur statistik internal dan Microsoft Clarity. Google
+        Tag Manager dikelola secara terpisah. Informasi penggunaan data oleh
+        Google tersedia dalam{' '}
+        <a href="https://policies.google.com/privacy">
+          Kebijakan Privasi Google
+        </a>
+        .
+      </p>
+      <h2>Asisten AI opsional</h2>
+      <p>
+        Jika tersedia dan Anda menyetujuinya, pertanyaan beserta percakapan
+        terbaru dikirim ke OpenAI untuk menghasilkan jawaban. Jangan memasukkan
+        informasi sensitif. Situs tidak menyimpan transkrip AI di database;
+        jawaban bisa keliru dan harga, stok, serta jadwal tetap harus
+        dikonfirmasi oleh tim manusia. Penggunaan AI tunduk pula pada kebijakan
+        penyedia.
+      </p>
+      <h2>Perbaikan atau penghapusan data</h2>
+      <p>
+        Untuk memperbarui atau meminta penghapusan permintaan Anda, hubungi{' '}
+        <a href={`mailto:${siteConfig.businessEmail}`}>
+          {siteConfig.businessEmail}
+        </a>{' '}
+        dan sertakan nomor permintaan. Jangan sertakan kata sandi, rincian
+        kartu, atau data pembayaran dalam formulir.
+      </p>
+      <Link className="button button-primary" href="/" prefetch={false}>
+        Kembali ke koleksi
+      </Link>
+    </main>
+  );
 }

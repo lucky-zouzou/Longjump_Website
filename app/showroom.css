@@ -1416,3 +1416,272 @@ body:has(
     gap: 6px;
   }
 }
+
+/* Keep the first two decisions visible even for ads landing directly on #koleksi. */
+.atelier-delivery-note {
+  color: #f1e7d4;
+  font-size: clamp(12px, 0.94vw, 15px);
+  margin-top: 12px;
+  line-height: 1.5;
+}
+.atelier-copy h1 em {
+  white-space: nowrap;
+}
+.catalog-how {
+  font-size: 15px;
+  color: var(--muted-foreground);
+  margin-top: 12px;
+  line-height: 1.55;
+}
+.atelier-catalog .atelier-consult {
+  flex: none;
+}
+.shop-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 42px 7vw;
+  background: #f4f1e9;
+  padding-block: clamp(42px, 5vw, 86px) 28px;
+  color: var(--deep-brand);
+}
+.shop-edit-intro:only-of-type,
+.shop-edit-intro:not(:has(+ .shop-edit-looks)) {
+  grid-column: 1 / -1;
+}
+.shop-edit-intro h2 {
+  font: 400 clamp(38px, 4.2vw, 74px)/1.05 var(--display);
+  letter-spacing: -0.045em;
+  text-transform: none;
+  margin: 20px 0;
+}
+.shop-edit-intro h2 em {
+  color: var(--brand);
+}
+.shop-edit-intro p:not(.atelier-label),
+.shop-edit-looks > div > p,
+.shop-edit-partner p {
+  color: #455950;
+  font-size: clamp(15px, 1.12vw, 19px);
+  line-height: 1.65;
+  max-width: 62ch;
+}
+.shop-edit-intro p:not(.atelier-label) {
+  max-width: 40ch;
+}
+.shop-edit-choices {
+  display: flex;
+  gap: clamp(16px, 2vw, 36px);
+  border-bottom: 1px solid #c1c9ba;
+  margin: 8px 0 20px;
+}
+.shop-edit-choices button {
+  font-size: 15px;
+  color: #536159;
+  line-height: 1.4;
+  min-height: 46px;
+  padding: 5px 0;
+  border-bottom: 2px solid transparent;
+}
+.shop-edit-choices button[aria-pressed='true'] {
+  color: var(--brand);
+  font-weight: 600;
+  border-color: var(--brand);
+}
+.shop-edit-models {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 18px);
+  margin-bottom: 16px;
+}
+.shop-edit-models button {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.shop-edit-models button:is(:hover, :focus-visible) span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shop-edit-models img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #fbfaf6;
+}
+.shop-edit-models span {
+  overflow-wrap: anywhere;
+}
+.shop-edit .text-link,
+.shop-edit-partner a,
+.community-intro .text-link,
+.engagement-empty .text-link,
+.coming-soon-copy button {
+  color: var(--brand);
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid currentColor;
+  line-height: 1.35;
+}
+.shop-edit-partner {
+  grid-column: 1 / -1;
+  border-top: 1px solid #bdc8bb;
+  padding-top: 20px;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+.shop-edit-partner p {
+  max-width: unset;
+}
+.shop-edit-partner a {
+  margin: 0;
+  flex: none;
+}
+.shop-edit-partner strong {
+  color: var(--brand);
+}
+.wholesale-inquiry .restock-model {
+  display: block;
+  color: var(--foreground);
+  font-size: 14px;
+}
+.restock-model input {
+  margin-top: 5px;
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+}
+@media (max-width: 850px) {
+  .shop-edit {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .shop-edit-intro p:not(.atelier-label) {
+    max-width: 56ch;
+  }
+  .shop-edit-partner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .shop-edit-choices {
+    gap: 18px;
+    margin: 3px 0 15px;
+  }
+  .shop-edit-models button {
+    font-size: 13px;
+  }
+  .shop-edit-choices button {
+    font-size: clamp(12px, 3.3vw, 15px);
+  }
+  .catalog-how {
+    font-size: 14px;
+    margin-top: 8px;
+    text-wrap: pretty;
+  }
+  .atelier-delivery-note {
+    font-size: 12px;
+    margin-top: 9px;
+  }
+}
+@media (max-width: 760px) {
+  .atelier-scene {
+    max-height: min(31svh, 345px);
+  }
+  .atelier-copy h1 {
+    margin-block: 10px;
+  }
+  .atelier-proof {
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+  .atelier-actions {
+    margin-top: 14px;
+  }
+}
+.article-page.journal {
+  max-width: 870px;
+  margin-inline: auto;
+  padding: 42px 6% 160px;
+}
+.article-page.journal h1,
+.journal .journal-inquiry h2 {
+  font:
+    400 clamp(36px, 4.6vw, 68px)/1.1 Georgia,
+    serif;
+  color: #123627;
+  letter-spacing: -0.04em;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+.article-page .journal-inquiry {
+  margin-top: 48px;
+  border-top: 1px solid #bdc8bb;
+  padding-block: 12px;
+}
+.journal .journal-inquiry h2 {
+  font-size: clamp(28px, 3vw, 40px);
+}
+.journal-inquiry .quote-entry {
+  margin-block: 20px;
+}
+.atelier-copy h1 em {
+  letter-spacing: -0.025em;
+  word-spacing: 0.025em;
+}
+.shop-edit-choices {
+  min-width: 0;
+}
+.lead-service-time {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+@media (max-width: 767px) {
+  .lead-service-time {
+    display: none;
+  }
+}
+.wholesale-inquiry .quote-model-summary {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.journal-guide h2 {
+  font-size: clamp(24px, 2.3vw, 34px);
+  line-height: 1.22;
+}
+.journal-guide p {
+  margin-block: 14px;
+  line-height: 1.65;
+}
+.journal-guide a,
+.journal-inquiry > a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.showroom .engagement-empty {
+  border: 0;
+  padding: 0;
+}
+.showroom .daily-promo {
+  align-items: center;
+}

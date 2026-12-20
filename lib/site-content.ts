@@ -10,7 +10,6 @@ export const siteConfig = {
   businessEmail: 'harvestmakmurlestari.pt@gmail.com',
   serviceHours: 'Senin–Sabtu, 09:00–17:00 WIB (GMT+7)',
   factoryCompanyName: 'PT Cipta Bakti Abadi',
-  factoryCompanyNameZh: '创恒信印尼有限责任公司',
   factoryAddress: 'Jl Magelang Km 16, Surowangsan, RT 01 RW 17, Margorejo, Tempel, Sleman, Yogyakarta',
   factoryLocation: 'Sleman, Yogyakarta',
   factoryAreaM2: 1000,

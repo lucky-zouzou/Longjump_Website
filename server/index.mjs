@@ -1,3 +1,4 @@
+import { turnstileConfig } from './turnstile.mjs';
 import http from 'node:http';
 import {syncConfig,scheduleInquirySync} from './admin-inquiry-sync.mjs';
 import { Readable } from 'node:stream';
@@ -22,6 +23,8 @@ import {
   sendWebResponse,
 } from 'vinext/server/prod-server';
 
+if (turnstileConfig().mode === 'invalid')
+  throw Error('Turnstile requires a matching site key and secret. Test keys are not accepted.');
 const adminSyncConfig=syncConfig();
 const origin = new URL(process.env.LOONGJUMP_ORIGIN || 'http://localhost:3000');
 if (
@@ -269,6 +272,7 @@ const server = http.createServer(async (req, res) => {
       '/manage/translations.js': ['translations.js', 'text/javascript'],
       '/manage/followup-images.js': ['followup-images.js', 'text/javascript'],
       '/manage/drafts.js': ['drafts.js', 'text/javascript'],
+      '/manage/request-id.js': ['request-id.js', 'text/javascript'],
       '/manage/login.js': ['login.js', 'text/javascript'],
       '/manage/style.css': ['admin.css', 'text/css'],
       '/manage/sw.js': ['sw.js', 'text/javascript'],

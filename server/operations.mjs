@@ -1,3 +1,4 @@
+import { verifyTurnstile } from './turnstile.mjs';
 import { handleFollowups, leadFilter } from './followups.mjs';
 import {syncStatus} from './admin-inquiry-sync.mjs';
 import { handleEngagement } from './engagement.mjs';
@@ -114,11 +115,14 @@ function limit(db, key, max, milliseconds) {
     'INSERT INTO ops_limits VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1',
   ).run(key, t + milliseconds);
 }
-export function publicContent(db) {
+export function publicContent(db, view = '') {
+  if (view === 'settings') return [];
   const t = now();
+  // The server-rendered homepage already includes its live product catalog.
+  const filter = view === 'storefront' ? " AND kind IN ('banner','news','image','video')" : '';
   return db
     .prepare(
-      "SELECT id,kind,title,body,media_url,link_url,category,caption_url FROM ops_content WHERE state='published' AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?) ORDER BY updated_at DESC,id",
+      `SELECT id,kind,title,body,media_url,link_url,category,caption_url FROM ops_content WHERE state='published'${filter} AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?) ORDER BY updated_at DESC,id`,
     )
     .all(t, t);
 }
@@ -269,6 +273,10 @@ export async function handleOperations(request, context) {
       if (!data || typeof data !== 'object' || Array.isArray(data))
         fail(400, 'JSON 对象无效');
     }
+    if (path === '/api/public/community' && method === 'POST') {
+      const block = await verifyTurnstile(data.turnstileToken, 'community', request.url, fetcher);
+      if (block) return json({ error: block.error }, block.status);
+    }
     if (['/api/public/promotions','/api/public/community','/api/ops/promotions','/api/ops/community'].includes(path)) {
       const result = handleEngagement({db,path,method,data,user,url,clientKey,fail,str,choice,revision,limit,audit,transaction,json});
       if (result) return result;
@@ -276,7 +284,7 @@ export async function handleOperations(request, context) {
     if (path === '/api/public/content' && method === 'GET') {
       const s = settings(db);
       return json({
-        content: publicContent(db),
+        content: publicContent(db, url.searchParams.get('view')),
         settings: {
           chatStyle: s.chatStyle,
           chatTitle: s.chatTitle,
@@ -514,7 +522,9 @@ export async function handleOperations(request, context) {
       const { clause, args } = leadFilter(user, url.searchParams);
       const leads = db
         .prepare(
-          `SELECT * FROM inquiries${clause} ORDER BY created_at DESC,id DESC LIMIT 51 OFFSET ?`,
+          `SELECT i.*, o.generation, o.delivered_generation, o.attempts, o.last_error, o.delivered_at
+           FROM inquiries i LEFT JOIN admin_inquiry_outbox o ON o.inquiry_id=i.id
+           ${clause} ORDER BY i.created_at DESC,i.id DESC LIMIT 51 OFFSET ?`,
         )
         .all(...args, offset);
       return json({
@@ -526,8 +536,18 @@ export async function handleOperations(request, context) {
               payload_hash: _payloadHash,
               request_key: _requestKey,
               session_id: _sessionId,
+              generation,
+              delivered_generation,
+              attempts,
+              last_error,
+              delivered_at,
               ...lead
-            }) => ({ ...lead, details: JSON.parse(payload), adminSync:db.prepare('SELECT generation,delivered_generation,attempts,last_error,delivered_at FROM admin_inquiry_outbox WHERE inquiry_id=?').get(lead.id) }),
+            }) => ({
+              ...lead,
+              details: JSON.parse(payload),
+              adminSync: generation == null ? undefined :
+                { generation, delivered_generation, attempts, last_error, delivered_at },
+            }),
           ),
         hasMore: leads.length > 50,
         total: db
@@ -581,6 +601,7 @@ export async function handleOperations(request, context) {
         company: str(data.company || '', 120),
         contact,
         contactType,
+        country: str(data.country || '', 80),
         city: str(data.city || '', 100),
         topic: choice(data.topic, ['Grosir', 'OEM & Custom']),
         note: str(data.note || '', 1500),
@@ -592,7 +613,7 @@ export async function handleOperations(request, context) {
         recordedBy: user.id,
       };
       const id = `LJ-${randomUUID().slice(0, 18).toUpperCase()}`,
-        countryValue = str(data.country || 'unknown', 80);
+        countryValue = details.country || 'unknown';
       transaction(db, () => {
         db.prepare(
           'INSERT INTO inquiries(id,request_key,payload_hash,topic,payload,created_at,updated_at,source,country,assignee) VALUES (?,?,?,?,?,?,?,?,?,?)',

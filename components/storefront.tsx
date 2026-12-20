@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   Check,
   ClipboardList,
-  Factory,
   ArrowRight,
   ArrowDown,
   Bookmark,
@@ -17,7 +16,6 @@ import {
   Truck,
   Menu,
   MessageCircle,
-  PackageCheck,
   Plus,
   Scissors,
   ZoomIn,
@@ -39,11 +37,8 @@ import {
   type Product,
   type InquiryTopic,
 } from '@/lib/site-content';
-import {
-  restoreSelection,
-  selectionStorageKey,
-  type InquiryItem,
-} from '@/lib/inquiry';
+import { useQuoteSelection } from '@/components/use-quote-selection';
+import { ShopAssortment } from '@/components/shop-assortment';
 import {
   InquiryDialog,
   type DeliveryPreference,
@@ -103,7 +98,10 @@ export default function Storefront({
   const [publicData, setPublicData] = useState<PublicData | null>(null);
   useEffect(() => {
     const abort = new AbortController();
-    fetch('/api/public/content', { signal: abort.signal, cache: 'no-store' })
+    fetch('/api/public/content?view=storefront', {
+      signal: abort.signal,
+      cache: 'no-store',
+    })
       .then(async (r) => {
         if (!r.ok) return;
         const data = (await r.json()) as PublicData;
@@ -129,8 +127,8 @@ export default function Storefront({
   const [delivery, setDelivery] = useState<DeliveryPreference>('');
   const [limit, setLimit] = useState(pageSize);
   const [topic, setTopic] = useState<InquiryTopic>('Grosir');
-  const [selectedItems, setSelectedItems] = useState<InquiryItem[]>([]);
-  const [selectionReady, setSelectionReady] = useState(false);
+  const [selectedItems, setSelectedItems] = useQuoteSelection(products);
+  const [stockCheck, setStockCheck] = useState<'stock' | 'restock'>();
   const [selectionStatus, setSelectionStatus] = useState('');
   const [detailProductId, setDetailProductId] = useState<string | null>(null);
   const [category, setCategory] = useState('Semua');
@@ -179,9 +177,6 @@ export default function Storefront({
     return () => desktop.removeEventListener('change', closeDesktopMenu);
   }, []);
 
-  // Hydration restores browser-only visibility and persisted selection.
-  /* oxlint-disable react/react-compiler */
-
   function chooseSeries(id: string | null) {
     setLimit(pageSize);
     setSeriesId(id);
@@ -202,7 +197,7 @@ export default function Storefront({
         `${products.find((item) => item.id === id)?.name} ditambahkan ke daftar penawaran.`,
       );
     },
-    [products],
+    [products, setSelectedItems],
   );
   function toggleSelection(id: string) {
     const exists = selectedItems.some((item) => item.productId === id);
@@ -220,9 +215,11 @@ export default function Storefront({
       nextTopic: InquiryTopic = 'Grosir',
       nextProduct: string | null = null,
       context = '',
+      inventory?: 'stock' | 'restock',
     ) => {
       if (nextProduct && products.some((item) => item.id === nextProduct))
         addSelection(nextProduct);
+      setStockCheck(inventory);
       setPromotionContext(context);
       setTopic(nextTopic);
       setDetailProductId(null);
@@ -230,30 +227,18 @@ export default function Storefront({
     },
     [products, addSelection],
   );
-  useEffect(() => {
-    try {
-      setSelectedItems(
-        restoreSelection(localStorage.getItem(selectionStorageKey), products),
-      );
-    } catch {
-      /* Selection still works when browser storage is unavailable. */
-    }
-    setSelectionReady(true);
-  }, [products]);
-  /* oxlint-enable react/react-compiler */
-  useEffect(() => {
-    if (!selectionReady) return;
-    try {
-      if (selectedItems.length)
-        localStorage.setItem(
-          selectionStorageKey,
-          JSON.stringify(selectedItems),
-        );
-      else localStorage.removeItem(selectionStorageKey);
-    } catch {
-      /* Device storage is optional; never block an inquiry. */
-    }
-  }, [selectedItems, selectionReady]);
+  function checkRestock() {
+    startInquiry('Grosir', null, '', 'restock');
+  }
+  function quoteAssortment(ids: string[]) {
+    setSelectedItems((items) => [
+      ...items,
+      ...ids
+        .filter((id) => !items.some((item) => item.productId === id))
+        .map((productId) => ({ productId, quantity: '1' })),
+    ]);
+    startInquiry();
+  }
   useEffect(() => {
     const context = (document as Document & { modelContext?: ModelContext })
       .modelContext;
@@ -393,7 +378,11 @@ export default function Storefront({
           </nav>
           <button
             className="atelier-contact"
-            onClick={() => startInquiry()}
+            onClick={() =>
+              selectedItems.length
+                ? startInquiry()
+                : startInquiry('Grosir', null, '', 'stock')
+            }
             aria-haspopup="dialog"
           >
             {selectedItems.length ? (
@@ -404,7 +393,7 @@ export default function Storefront({
             <span>
               {selectedItems.length
                 ? `Penawaran (${selectedItems.length})`
-                : 'Hubungi Kami'}
+                : 'Cek stok'}
             </span>
           </button>
         </div>
@@ -442,11 +431,11 @@ export default function Storefront({
               <h1 id="atelier-title">
                 Tas grosir
                 <br />
-                dari <em>pabrik kami.</em>
+                <em>mulai 1 pcs.</em>
               </h1>
               <p className="atelier-intro">
-                Harga grosir mulai 1&nbsp;pcs. Kami juga membuat tas OEM untuk
-                merek Anda.
+                Coba satu model di toko Anda. Saat pelanggan minta lagi, cek
+                stok warna dan ongkir langsung dengan tim kami.
               </p>
               <div className="atelier-actions">
                 <button
@@ -460,6 +449,9 @@ export default function Storefront({
                   Lihat Koleksi <ArrowDown size={16} />
                 </a>
               </div>
+              <p className="atelier-delivery-note">
+                Via WhatsApp atau email · Tidak wajib beli
+              </p>
               <a className="atelier-proof" href="#pabrik">
                 <span>
                   <strong>
@@ -492,7 +484,7 @@ export default function Storefront({
               <Scissors />
               <span>
                 <strong>Pemesanan tas OEM</strong>
-                <small>Konsultasikan desain Anda</small>
+                <small>Desain & merek Anda</small>
               </span>
             </button>
             <button
@@ -531,15 +523,24 @@ export default function Storefront({
         >
           <div className="atelier-catalog">
             <div>
-              <p className="atelier-label">Koleksi LOONG JUMP</p>
-              <h2 id="showroom-collection">Pilihan untuk toko Anda</h2>
+              <p className="atelier-label">
+                Koleksi LOONG JUMP · Grosir mulai 1 pcs
+              </p>
+              <h2 id="showroom-collection">Pilih tas untuk toko Anda</h2>
+              <p className="catalog-how">
+                Simpan beberapa model dan minta harga sekaligus. Belum yakin?
+                Minta katalog dulu.
+              </p>
             </div>
             <button
               className="atelier-consult"
               onClick={() => startInquiry()}
               aria-haspopup="dialog"
             >
-              Minta katalog & harga grosir <ArrowUpRight size={17} />
+              {selectedItems.length
+                ? `Minta harga (${selectedItems.length} model)`
+                : 'Minta katalog & harga grosir'}{' '}
+              <ArrowUpRight size={17} />
             </button>
           </div>
           <div className="atelier-tools">
@@ -637,7 +638,16 @@ export default function Storefront({
                 >
                   Tampilkan semua model
                 </button>
-                <button className="text-link" onClick={() => startInquiry()}>
+                <button
+                  className="text-link"
+                  onClick={() =>
+                    startInquiry(
+                      'Grosir',
+                      null,
+                      'Mohon rekomendasi model untuk toko saya.',
+                    )
+                  }
+                >
                   Minta rekomendasi <ArrowUpRight size={16} />
                 </button>
               </div>
@@ -842,7 +852,18 @@ export default function Storefront({
                 </p>
               </div>
             </div>
-            <button className="text-link" onClick={() => startInquiry()}>
+            <button
+              className="text-link"
+              onClick={() =>
+                startInquiry(
+                  'Grosir',
+                  null,
+                  selectedItems.length
+                    ? ''
+                    : 'Mohon rekomendasi model untuk toko saya.',
+                )
+              }
+            >
               {selectedItems.length
                 ? 'Lihat Daftar & Minta Harga'
                 : 'Minta Rekomendasi'}{' '}
@@ -864,72 +885,20 @@ export default function Storefront({
           </div>
         </section>
 
-        <section className="wholesale section-wrap" id="kemitraan">
-          <div className="wholesale-intro">
-            <p className="eyebrow">KEUNTUNGAN BELANJA LANGSUNG DARI PABRIK</p>
-            <h2>
-              Harga bersahabat.
-              <br />
-              <em>Mulai dari satu.</em>
-            </h2>
-            <p>
-              Ambil pesanan di toko atau pilih pengiriman lokal cepat. Tim
-              penjualan kami akan mengonfirmasi lokasi dan jadwal pengambilan
-              atau mengecek jangkauan, biaya, dan estimasi kirim ke kota Anda.
-            </p>
-            <button className="text-link" onClick={() => startInquiry()}>
-              Tanya tim penjualan <ArrowUpRight size={17} />
-            </button>
-          </div>
-          <div className="wholesale-details">
-            <article>
-              <span className="detail-number">01</span>
-              <div>
-                <h3>Satu pcs pun harga grosir.</h3>
-                <p>
-                  Coba produk terlebih dahulu atau lengkapi koleksi toko. Mulai
-                  sesuai kebutuhan, tanpa harus mengambil banyak.
-                </p>
-              </div>
-              <PackageCheck size={24} />
-            </article>
-            <article>
-              <span className="detail-number">02</span>
-              <div>
-                <h3>Ahli pembuatan tas di dekat Anda.</h3>
-                <p>
-                  Pabrik seluas{' '}
-                  {siteConfig.factoryAreaM2.toLocaleString('id-ID')} m² di
-                  Sleman, Yogyakarta. Diskusikan pilihan produk dan pengiriman
-                  dari Indonesia bersama tim penjualan kami.
-                </p>
-              </div>
-              <Factory size={24} />
-            </article>
-            <article>
-              <span className="detail-number">03</span>
-              <div>
-                <h3>
-                  Melayani lebih dari {siteConfig.storesServedMoreThan} toko.
-                </h3>
-                <p>
-                  Kami telah melayani toko retail dan grosir tas di Indonesia.
-                  Konsultasikan pilihan produk, jumlah, dan harga sesuai
-                  kebutuhan bisnis Anda.
-                </p>
-              </div>
-              <MessageCircle size={24} />
-            </article>
-          </div>
-        </section>
+        <ShopAssortment
+          products={products}
+          onQuote={quoteAssortment}
+          onRestock={checkRestock}
+          onView={setDetailProductId}
+        />
 
         <section className="oem" id="oem">
           <div className="oem-copy">
             <p className="eyebrow">Pemesanan tas OEM</p>
             <h2>
-              Koleksi Anda.
+              Dari sketsa ke tas
               <br />
-              <em>Karakter Anda.</em>
+              <em>bermerek Anda.</em>
             </h2>
             <p>
               Tim teknis kami memiliki pengalaman{' '}
@@ -950,7 +919,7 @@ export default function Storefront({
               className="button button-white"
               onClick={() => startInquiry('OEM & Custom')}
             >
-              Diskusikan Proyek OEM <ArrowUpRight size={18} />
+              Tanya minimum & biaya OEM <ArrowUpRight size={18} />
             </button>
           </div>
           <figure className="oem-image oem-image-cba">
@@ -977,18 +946,18 @@ export default function Storefront({
             {[
               [
                 '01',
-                'Pilih tas atau ceritakan ide Anda',
-                'Pilih model dan jumlah yang Anda inginkan. Untuk tas custom, ceritakan desain dan kebutuhan brand Anda.',
+                'Pilih model atau minta saran',
+                'Tandai tas yang ingin Anda bandingkan. Jika masih mencari ide, minta katalog tanpa memilih model.',
               ],
               [
                 '02',
-                'Kirim permintaan penawaran',
-                'Isi kontak dan kota tujuan agar kami bisa menyiapkan penawaran. Nomor permintaan akan muncul setelah formulir terkirim.',
+                'Beri tahu kota tujuan',
+                'Isi nama, WhatsApp atau email, dan kota toko Anda. Simpan nomor permintaan untuk percakapan berikutnya.',
               ],
               [
                 '03',
-                'Cocokkan detail, lalu pesan',
-                'Kami akan menghubungi Anda untuk membahas harga, stok, dan pengiriman. Pesanan dilanjutkan setelah semua detail disepakati.',
+                'Cek biaya sebelum memesan',
+                'Bandingkan harga dan stok warna. Konfirmasikan ongkir atau jadwal ambil di toko sebelum menyetujui pesanan.',
               ],
             ].map(([num, title, description]) => (
               <li className="process-step" key={num}>
@@ -1009,9 +978,7 @@ export default function Storefront({
           aria-labelledby="service-guides-heading"
         >
           <p className="eyebrow">KENALI LAYANAN KAMI</p>
-          <h2 id="service-guides-heading">
-            Langkah berikutnya, sesuai kebutuhan Anda.
-          </h2>
+          <h2 id="service-guides-heading">Mau mulai dari mana?</h2>
           <div>
             <Link prefetch={false} href="/layanan/grosir-tas">
               <span>01 · UNTUK TOKO & RESELLER</span>
@@ -1057,12 +1024,12 @@ export default function Storefront({
               <em>easy going.</em>
             </h2>
             <p>
-              Terinspirasi estetika Italia, LOONG JUMP menghadirkan siluet
-              sederhana, detail yang berkarakter, dan gaya yang terasa dekat.
+              Terinspirasi gaya Italia, kami memadukan bentuk sederhana dengan
+              detail yang membuat tiap tas mudah dikenali.
             </p>
             <p>
-              Pilihan untuk keseharian, mudah dipadukan untuk pelanggan butik
-              dan mitra bisnis Anda.
+              Coba pajang tote hitam di samping hobo anyaman merah anggur.
+              Pelanggan bisa membandingkan dua gaya dalam sekali lihat.
             </p>
             <span className="brand-signature">
               <span className="brand-rule" /> ESTETIKA ITALIA. SEMANGAT
@@ -1071,8 +1038,16 @@ export default function Storefront({
           </div>
         </section>
 
-        <CollectionPreview />
-        <FactoryCommunity />
+        <CollectionPreview
+          onInquiry={() =>
+            startInquiry(
+              'Grosir',
+              null,
+              'Mohon rekomendasi model untuk melengkapi koleksi toko saya.',
+            )
+          }
+        />
+        <FactoryCommunity onInquiry={() => startInquiry()} />
 
         <WholesaleFaq onInquiry={() => startInquiry()} />
 
@@ -1099,7 +1074,7 @@ export default function Storefront({
               </a>
             ))}
             <a href="#faq">Pertanyaan Umum</a>
-            <a href="#koleksi-baru">Koleksi Baru</a>
+            <a href="#koleksi-baru">Rekomendasi Model</a>
           </nav>
         </div>
         <div className="footer-bottom">
@@ -1155,6 +1130,7 @@ export default function Storefront({
         onInquiry={(id) => startInquiry('Grosir', id)}
       />
       <InquiryDialog
+        stockCheck={stockCheck}
         delivery={delivery}
         onDeliveryChange={setDelivery}
         promotionContext={promotionContext}

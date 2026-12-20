@@ -81,6 +81,18 @@ const product = await call('/api/ops/content', 'POST', {
   state: 'published',
 });
 assert.equal(product.status, 200);
+// Existing pages still consume the full catalog. Compact clients only need
+// settings and non-product content because both page types render on the server.
+const legacy = await call('/api/public/content', 'GET', null, false);
+assert.equal(legacy.status, 200);
+assert.ok(legacy.data.content.some(row => row.id === product.data.id));
+const compact = await call('/api/public/content?view=storefront', 'GET', null, false);
+assert.deepEqual(compact.data.settings, legacy.data.settings);
+assert.deepEqual(compact.data.content, legacy.data.content.filter(row => row.kind !== 'product'));
+const campaign = await call('/api/public/content?view=settings', 'GET', null, false);
+assert.deepEqual(campaign.data, { ...legacy.data, content: [] });
+const home = await (await fetch(origin + '/')).text();
+assert.ok(home.includes(product.data.id), 'Live product must be present in server-rendered catalog');
 let s = (await call('/api/ops/settings')).data;
 assert.equal(
   (
@@ -119,8 +131,8 @@ payload.customFields = { material: 'Canvas' };
 const result = await call('/api/inquiries', 'POST', payload, false);
 assert.equal(result.status, 201, JSON.stringify(result));
 const retries = await Promise.all(
-  Array.from({ length: 3 }, () =>
-    call('/api/inquiries', 'POST', payload, false),
+  Array.from({ length: 3 }, (_, i) =>
+    call('/api/inquiries', 'POST', { ...payload, analyticsSession: i ? randomUUID() : '' }, false),
   ),
 );
 assert.ok(
@@ -199,6 +211,10 @@ assert.match(await media.text(), /WEBVTT/);
 const manifest = await fetch(origin + '/manage/manifest.webmanifest');
 assert.equal((await manifest.json()).display, 'standalone');
 assert.equal((await fetch(origin + '/manage/icon-192.png')).status, 200);
+const requestIdModule = await fetch(origin + '/manage/request-id.js');
+assert.equal(requestIdModule.status, 200);
+assert.match(requestIdModule.headers.get('content-type'), /javascript/);
+assert.match(await requestIdModule.text(), /export function browserRequestId/);
 assert.equal(
   (
     await fetch(origin + '/manage/', { headers: { Cookie: cookie } })

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ArrowUpRight, ArrowLeft, Check, Truck } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import { InquiryDialog } from '@/components/inquiry-dialog';
@@ -22,7 +23,7 @@ const details = [
   [
     'ukuran',
     'Ukuran M & L',
-    'Ukuran M (30 × 20 × 8 cm) lebih ringkas. Ukuran L (38 × 26 × 12 cm) memberi ruang ekstra. Urutan ukuran: panjang × tinggi × lebar.',
+    'Tawarkan M (30 × 20 × 8 cm) untuk pelanggan yang suka tas ringkas, atau L (38 × 26 × 12 cm) untuk ruang ekstra. Ukuran ditulis dalam urutan panjang × tinggi × lebar.',
   ],
   [
     'kapasitas',
@@ -36,8 +37,8 @@ const details = [
   ],
   [
     'skala',
-    'Pembanding',
-    'Ponsel berlayar 6,7 inci pada foto menjadi pembanding ukuran.',
+    'Perbandingan ukuran',
+    'Gunakan ponsel 6,7 inci di foto sebagai pembanding saat menjelaskan ukuran tas kepada pelanggan.',
   ],
   [
     'tampak-samping',
@@ -47,7 +48,7 @@ const details = [
   [
     'panduan',
     'Panduan warna',
-    'Bandingkan seluruh warna dan lihat ukuran tas L pada diagram. Tanyakan ketersediaan kombinasi warna dan ukuran kepada tim kami.',
+    'Gunakan panduan ini untuk mencocokkan warna saat memesan ulang. Diagram di sebelah kanan menunjukkan ukuran L.',
   ],
 ] as const;
 const regular = 283000,
@@ -67,6 +68,7 @@ function Shot({
 }) {
   const src = '/images/promo/hobo/' + id;
   return (
+    // oxlint-disable-next-line next/no-img-element -- The campaign ships pre-encoded WebP variants in both display sizes.
     <img
       src={src + '-1040.webp'}
       srcSet={src + '-560.webp 560w, ' + src + '-1040.webp 1040w'}
@@ -88,11 +90,7 @@ export function HoboCampaign() {
   const item = color !== null ? variants[color] : null;
   const context = [
     'Promo Tas Hobo Geometris · Seri GY202601',
-    'Harga promo ' +
-      rp(price) +
-      '/tas (diskon 62% dari ' +
-      rp(regular) +
-      '). Ongkir belum termasuk.',
+    `Harga promo ${rp(price)}/tas (diskon ${savingPercent}% dari ${rp(regular)}). Ongkir belum termasuk.`,
     item ? 'Warna: ' + item[1] : '',
     size ? 'Ukuran: ' + size : '',
   ]
@@ -104,7 +102,7 @@ export function HoboCampaign() {
   )!;
   useEffect(() => {
     const ac = new AbortController();
-    fetch('/api/public/content', { signal: ac.signal })
+    fetch('/api/public/content?view=settings', { signal: ac.signal })
       .then(async (r) => {
         if (r.ok) {
           const p = (await r.json()) as PublicData;
@@ -118,13 +116,18 @@ export function HoboCampaign() {
   return (
     <div className="hcp">
       <header className="hcp-head">
-        <a href="/" aria-label="LOONG JUMP beranda">
+        <Link prefetch={false} href="/" aria-label="LOONG JUMP beranda">
           <BrandLogo />
-        </a>
-        <span>Koleksi tas bahu</span>
-        <a href="/#koleksi">
+        </Link>
+        <span>Grosir tas bahu</span>
+        <a href="#warna">Pilihan warna</a>
+        <a href="#detail-tas">Ukuran &amp; detail</a>
+        <Link prefetch={false} href="/#koleksi">
           Katalog lengkap <ArrowUpRight size={16} />
-        </a>
+        </Link>
+        <button type="button" className="hcp-head-ask" onClick={ask}>
+          Tanya tim grosir <ArrowUpRight size={16} />
+        </button>
       </header>
       <main id="promo-main">
         <section className="hcp-hero" aria-labelledby="promo-title">
@@ -136,9 +139,8 @@ export function HoboCampaign() {
               Tas Hobo <em>Geometris.</em>
             </h1>
             <p className="hcp-deck">
-              Satu siluet, tujuh warna untuk etalase toko Anda. Tas bahu
-              bermotif geometris ini dilengkapi pouch senada untuk barang-barang
-              kecil.
+              Satu harga grosir untuk tujuh warna dan ukuran M maupun L. Tiap
+              tas bahu dilengkapi pouch senada.
             </p>
           </div>
           <figure className="hcp-cover">
@@ -156,17 +158,15 @@ export function HoboCampaign() {
               />
             </div>
             <figcaption>
-              <span>KOLEKSI GEOMETRIS</span>
-              <b>{item ? item[1] : 'Palet lengkap'}</b>
+              <b aria-live="polite">{item ? item[1] : 'Semua warna'}</b>
               {item ? (
-                <button onClick={() => setColor(null)}>
+                <button type="button" onClick={() => setColor(null)}>
                   Lihat semua warna
                 </button>
               ) : (
-                <a className="hcp-see-colors" href="#warna">
-                  Lihat 7 warna ↓
-                </a>
+                <a href="#warna">Lihat 7 warna ↓</a>
               )}
+              <a href="#detail-tas">Lihat detail ↓</a>
             </figcaption>
           </figure>
           <div className="hcp-buy">
@@ -174,18 +174,13 @@ export function HoboCampaign() {
               <div className="hcp-price-line">
                 <strong>{rp(price)}</strong>
                 <span>/ tas</span>
-              </div>
-              <div>
-                <s>{rp(regular)}</s>
                 <b>Diskon {savingPercent}%</b>
               </div>
               <p>
-                Hemat {rp(regular - price)} per tas, untuk semua warna dan
-                ukuran seri ini.
+                <s>{rp(regular)}</s> Hemat {rp(regular - price)} per tas
               </p>
               <small>
-                <Truck size={17} /> Belum termasuk ongkir. Biaya kirim sesuai
-                tujuan.
+                <Truck size={17} /> Belum termasuk ongkir ke kota Anda.
               </small>
             </div>
             <fieldset className="hcp-choice">
@@ -200,7 +195,7 @@ export function HoboCampaign() {
                     aria-label={'Warna ' + label}
                     aria-pressed={color === i}
                     title={label}
-                    onClick={() => setColor(i)}
+                    onClick={() => setColor(color === i ? null : i)}
                   >
                     <i
                       style={{
@@ -222,8 +217,9 @@ export function HoboCampaign() {
               <div className="hcp-sizes">
                 {(['M', 'L'] as const).map((s, i) => (
                   <button
+                    type="button"
                     key={s}
-                    onClick={() => setSize(s)}
+                    onClick={() => setSize(size === s ? null : s)}
                     aria-pressed={s === size}
                   >
                     <b>{s}</b>
@@ -233,16 +229,17 @@ export function HoboCampaign() {
               </div>
             </fieldset>
             <div className="hcp-ctas">
-              <button className="hcp-ask" onClick={ask}>
-                Tanya stok & ongkir <ArrowUpRight size={19} />
+              <button className="hcp-ask" type="button" onClick={ask}>
+                Cek stok & ongkir <ArrowUpRight size={19} />
               </button>
               <a href={wa} target="_blank" rel="noreferrer">
-                Chat WhatsApp ↗
+                WhatsApp <ArrowUpRight size={16} />
               </a>
             </div>
             <p className="hcp-footnote">
-              Tim grosir akan mengonfirmasi stok dan ongkir sebelum Anda
-              memesan.
+              {item || size
+                ? 'Pilihan Anda otomatis masuk ke formulir. Anda belum membuat pesanan.'
+                : 'Belum menentukan warna atau ukuran? Anda bisa bertanya dulu tanpa memesan.'}
             </p>
           </div>
         </section>
@@ -251,7 +248,13 @@ export function HoboCampaign() {
           id="warna"
           aria-labelledby="warna-heading"
         >
-          <h2 id="warna-heading">Pilihan warna</h2>
+          <h2 id="warna-heading">
+            Warna untuk <em>etalase Anda.</em>
+          </h2>
+          <p className="hcp-deck">
+            Padukan hitam, putih, atau abu-abu dengan kuning dan merah muda
+            sebagai aksen. Untuk nuansa yang lebih gelap, coba merah dan hijau.
+          </p>
           <div className="hcp-colors">
             {variants.map(([id, label, hex], index) => (
               <figure key={id}>
@@ -285,6 +288,16 @@ export function HoboCampaign() {
                 </figcaption>
               </figure>
             ))}
+            <div className="hcp-restock">
+              <h3>Isi ulang stok?</h3>
+              <p>
+                Dahulukan warna yang sering dicari. Jika perlu, tulis jumlah
+                tiap warna dan ukuran di catatan.
+              </p>
+              <button type="button" onClick={ask}>
+                Tanya tim grosir <ArrowUpRight size={16} />
+              </button>
+            </div>
           </div>
         </section>
         <section
@@ -292,7 +305,9 @@ export function HoboCampaign() {
           id="detail-tas"
           aria-labelledby="detail-heading"
         >
-          <h2 id="detail-heading">Ukuran &amp; detail tas</h2>
+          <h2 id="detail-heading">
+            Ukuran &amp; <em>detail tas.</em>
+          </h2>
           <div className="hcp-detail-grid">
             {details.map(([id, label, description]) => (
               <figure key={id}>
@@ -319,22 +334,26 @@ export function HoboCampaign() {
         <footer className="hcp-footer">
           <div>
             <p className="hcp-kicker">LOONG JUMP · GROSIR</p>
-            <h2>Siapkan pilihan untuk toko Anda.</h2>
+            <h2>
+              Berapa ongkir ke <em>toko Anda?</em>
+            </h2>
             <p>
-              Sampaikan warna, ukuran, jumlah tas, dan kota tujuan. Tim kami
-              akan membantu mengecek pesanan Anda.
+              Isi nama, nomor WhatsApp atau email, dan kota tujuan. Tim grosir
+              akan mengecek stok dan ongkir sebelum Anda memesan.
             </p>
           </div>
-          <button className="hcp-ask" onClick={ask}>
-            Tanya stok & ongkir <ArrowUpRight size={18} />
+          <button className="hcp-ask" type="button" onClick={ask}>
+            Cek stok & ongkir <ArrowUpRight size={18} />
           </button>
         </footer>
       </main>
       <nav className="hcp-base">
-        <a href="/">
+        <Link prefetch={false} href="/">
           <ArrowLeft size={14} /> Beranda LOONG JUMP
-        </a>
-        <a href="/privasi">Privasi</a>
+        </Link>
+        <Link prefetch={false} href="/privasi">
+          Privasi
+        </Link>
       </nav>
       {!open && (
         <aside className="hcp-sticky" aria-label="Hubungi tim grosir">
@@ -342,8 +361,8 @@ export function HoboCampaign() {
             <b>{rp(price)} / tas</b>
             <small>Belum termasuk ongkir</small>
           </div>
-          <button className="hcp-ask" onClick={ask}>
-            Tanya stok <ArrowUpRight size={17} />
+          <button className="hcp-ask" type="button" onClick={ask}>
+            Cek stok & ongkir <ArrowUpRight size={17} />
           </button>
         </aside>
       )}

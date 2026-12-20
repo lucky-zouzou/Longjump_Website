@@ -1,5 +1,9 @@
 // Interface copy only. Customer records, product text and saved values are never translated.
 export const indonesian = {
+  "参考图 {0} 张": "{0} gambar referensi",
+  "客户提供的 OEM 参考图": "Gambar referensi OEM dari pelanggan",
+  "全部需求": "Semua kebutuhan",
+  "未找到同步记录": "Catatan sinkronisasi tidak ditemukan",
   "导出当前筛选结果": "Ekspor hasil filter",
   "导出本客户": "Ekspor pelanggan ini",
   "导出包含全部匹配询盘的资料、跟进文字与图片，可打印或存为 PDF。": "Ekspor mencakup data, catatan, dan gambar seluruh permintaan sesuai filter. Dapat dicetak atau disimpan sebagai PDF.",
