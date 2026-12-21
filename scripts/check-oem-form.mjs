@@ -65,7 +65,7 @@ try {
   await fill('#lead-quantity', '150');
   await fill('#lead-timeline', 'Mei');
   await fill('#oem-budget', '12.34');
-  await click('.inquiry-submit');
+  await click('.lead-request-submit');
   assert.equal(sent.length, 0, 'invalid budget');
   await fill('#oem-budget', '150.000');
   const upload = (files) => el('#oem-files').setInputFiles(files);
@@ -76,7 +76,7 @@ try {
   };
   await upload([bad]);
   await el('#oem-dismiss').waitFor();
-  await click('.inquiry-submit');
+  await click('.lead-request-submit');
   assert.equal(sent.length, 0, 'an undecodable file cannot silently submit');
   await click('#oem-dismiss');
   await upload([bad, bad, bad, bad]);
@@ -148,11 +148,11 @@ try {
   assert.equal(await el('#lead-timeline').inputValue(), 'Mei');
   const link = await el('.inquiry-direct-chat').getAttribute('href');
   assert.equal(new URL(link).search, '');
-  await click('.inquiry-submit');
+  await click('.lead-request-submit');
   await el('.copy-status.inquiry-error').waitFor();
   assert.equal(sent.length, 1);
   assert.equal(await page.locator('.oem-previews img').count(), 3);
-  await click('.inquiry-submit');
+  await click('.lead-request-submit');
   await el('.receipt-number').waitFor();
   assert.equal(sent.length, 2);
   assert.deepEqual(sent[1], sent[0]);

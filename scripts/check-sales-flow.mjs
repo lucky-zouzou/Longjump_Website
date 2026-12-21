@@ -53,10 +53,10 @@ try {
   // A lost response must preserve the draft and allow a safe retry.
   let lostReceipt;
   await page.route('**/api/inquiries', async route => { const response = await route.fetch(); lostReceipt = (await response.json()).reference; await route.abort('failed'); }, { times: 1 });
-  await page.locator('.inquiry-submit').click();
+  await page.locator('.lead-request-submit').click();
   await page.locator('.inquiry-error').waitFor();
   assert.equal(await page.getByLabel('Alamat email').inputValue(), 'qa-browser@example.test');
-  await page.locator('.inquiry-submit').click();
+  await page.locator('.lead-request-submit').click();
   await page.locator('.receipt-number').waitFor();
   const browserReference = await page.locator('.receipt-number').innerText();
   assert.equal(browserReference, lostReceipt, 'Retry returns the receipt committed before the lost response');

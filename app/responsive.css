@@ -62,7 +62,7 @@ body { min-width: 0; }
 .inquiry-dialog [data-slot=dialog-header], .factory-lightbox-heading { padding-right: 32px; }
 .inquiry-details, .inquiry-review { min-width: 0; display: grid; gap: 20px; }
 .inquiry-review { align-self: start; }
-.inquiry-review .inquiry-submit { width: 100%; }
+.inquiry-review .lead-request-submit { width: 100%; }
 .manual-copy textarea { field-sizing: fixed; height: clamp(160px, 24dvh, 230px); }
 .inquiry-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .inquiry-fields label, .inquiry-topic label { min-width: 0; }

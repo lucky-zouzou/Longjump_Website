@@ -216,7 +216,7 @@ body:has(.inquiry-dialog) .analytics-consent {
   margin: 16px 0;
   line-height: 1.6;
 }
-.wholesale-inquiry .inquiry-submit {
+.wholesale-inquiry .lead-request-submit {
   width: 100%;
   min-height: 50px;
   font-size: 15px;

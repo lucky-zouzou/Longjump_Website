@@ -135,7 +135,7 @@ try {
     await on('#lead-name').fill('Local QA');
     await on('#lead-city').fill('Surabaya');
     await on('.inquiry-consent input').check();
-    await click('.inquiry-submit');
+    await click('.lead-request-submit');
     await on('.receipt-number').waitFor();
     assert.ok(await on('.receipt-number').textContent());
     await page.keyboard.press('Escape');
@@ -155,12 +155,12 @@ try {
   await selectType('Reseller online');
   assert.equal(await selectedType.count(), 0);
   assert.equal(sent.length, 0);
-  await click('.inquiry-submit');
+  await click('.lead-request-submit');
   assert.equal(sent.length, 0);
   await on('#lead-contact').fill('0812 3456 7890');
   await on('#lead-name').fill('Local QA');
   await on('#lead-city').fill('Surabaya');
-  await click('.inquiry-submit');
+  await click('.lead-request-submit');
   assert.equal(
     sent.length,
     0,
@@ -189,7 +189,7 @@ try {
   await on('#lead-name').fill('Local QA');
   await on('#lead-city').fill('Surabaya');
   await on('.inquiry-consent input').check();
-  await click('.inquiry-submit');
+  await click('.lead-request-submit');
   await on('.receipt-number').waitFor();
   const repeat = sent.at(-1);
   assert.equal(repeat.contactType, 'Email');

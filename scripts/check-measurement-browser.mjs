@@ -125,7 +125,7 @@ try {
   if (await p.locator('meta[name="lj-turnstile-sitekey"]').count()) {
     await p.waitForFunction(() => window.currentWidget?.action === 'inquiry');
     await p.evaluate(() => window.currentWidget['expired-callback']());
-    assert.ok(await p.locator('.inquiry-submit').isDisabled());
+    assert.ok(await p.locator('.lead-request-submit').isDisabled());
     await p
       .locator('.inquiry-dialog')
       .getByRole('button', { name: 'Coba lagi', exact: true })
@@ -135,7 +135,7 @@ try {
     await p.locator('#lead-city').fill('Bandung');
     await p.locator('#lead-note').fill('Contoh bordir untuk toko kami');
     await p.locator('.inquiry-consent input').check();
-    await p.locator('.inquiry-submit').click();
+    await p.locator('.lead-request-submit').click();
     await p.getByText('Silakan verifikasi lagi.').first().waitFor();
     assert.equal(
       await p.evaluate(() =>
@@ -143,7 +143,7 @@ try {
       ),
       false,
     );
-    await p.locator('.inquiry-submit').click();
+    await p.locator('.lead-request-submit').click();
     await p.locator('.receipt-number').waitFor();
     assert.equal(inquiries.length, 2);
     assert.equal(inquiries[0].requestKey, inquiries[1].requestKey);

@@ -288,6 +288,31 @@ function pushAction(action: GoogleAction) {
   return true;
 }
 
+// Google Ads imports this existing GA4 event by its exact name. The live
+// container has a Google tag, but no trigger for lj_inquiry_saved. Use the
+// same queue and destination, without loading another tag or page_view.
+// If GTM takes over this mapping, remove this bridge in the same release.
+function queueQuote(
+  _command: 'event',
+  _name: '获取报价Minta Penawaran',
+  _fields: {
+    send_to: 'G-53FBQR02YH';
+    transaction_id: string;
+    inquiry_type: 'wholesale' | 'oem';
+  },
+) {
+  if (
+    !['https://loongjump.com', 'https://www.loongjump.com'].includes(
+      location.origin,
+    ) ||
+    !googleActionsAllowed()
+  )
+    return;
+  // Google tag commands use an Arguments object, not an array.
+  const host = window as Window & { dataLayer?: unknown[] };
+  host.dataLayer?.push(arguments);
+}
+
 const recorded = new Set<string>();
 
 export async function trackSavedInquiry(
@@ -321,15 +346,21 @@ export async function trackSavedInquiry(
       // In-memory deduplication still works if session storage is unavailable.
     }
     // Recheck permission in pushAction in case it changed during hashing.
+    const inquiryType = topic === 'Grosir' ? 'wholesale' : 'oem';
     if (
       !pushAction({
         event: 'lj_inquiry_saved',
         transaction_id: id,
-        inquiry_type: topic === 'Grosir' ? 'wholesale' : 'oem',
+        inquiry_type: inquiryType,
       })
     )
       return;
     recorded.add(id);
+    queueQuote('event', '获取报价Minta Penawaran', {
+      send_to: 'G-53FBQR02YH',
+      transaction_id: id,
+      inquiry_type: inquiryType,
+    });
     sessionStorage.setItem(key, '1');
   } catch {
     // Storage, Web Crypto and a third-party script must never affect a receipt.

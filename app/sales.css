@@ -32,7 +32,7 @@
 .inquiry-success .eyebrow { margin-top: 8px; }
 .receipt-number { display: block; font-family: monospace; font-size: 17px; overflow-wrap: anywhere; padding: 18px; background: var(--secondary); letter-spacing: .03em; }
 .inquiry-success .button { width: fit-content; max-width: 100%; white-space: normal; }
-.inquiry-submit { white-space: normal; text-align: center; line-height: 1.5; }
+.lead-request-submit { white-space: normal; text-align: center; line-height: 1.5; }
 .button:disabled { opacity: .55; cursor: wait; }
 .sales-page { max-width: 1240px; margin: auto; padding: 36px clamp(20px, 4vw, 64px) 64px; }
 .sales-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-bottom: 30px; border-bottom: 1px solid var(--border); }

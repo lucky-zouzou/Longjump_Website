@@ -19,17 +19,35 @@ import {
 
 const base = 'https://loongjump.com/';
 const project = 'qapreview01';
+const quoteEvent = '获取报价Minta Penawaran';
+
+await test('the legacy GTM click selector cannot record a submission attempt', () => {
+  const ui = readFileSync(
+    new URL('../components/inquiry-dialog.tsx', import.meta.url),
+    'utf8',
+  );
+  assert.doesNotMatch(ui, /button button-primary inquiry-submit/);
+  assert.match(ui, /lead-request-submit/);
+});
 
 await test('only identify the two tagged paid landing pages in the first-party report', () => {
   const baseQuery = '?utm_source=google&utm_medium=cpc&utm_campaign=';
   for (const name of ['grosir', 'oem']) {
     const search = baseQuery + 'lj_' + name + '_exact&gclid=test123';
     assert.equal(visitCampaign(search), 'google.' + name + '_exact');
-    assert.ok(permittedPage(base + search, 'https://www.google.com/', true, true));
+    assert.ok(
+      permittedPage(base + search, 'https://www.google.com/', true, true),
+    );
   }
   assert.equal(visitCampaign(baseQuery + 'another-campaign'), 'google');
-  assert.equal(visitCampaign('?utm_source=google&utm_campaign=lj_oem_exact'), 'google');
-  assert.equal(visitCampaign('?utm_source=other&utm_medium=cpc&utm_campaign=lj_oem_exact'), 'other');
+  assert.equal(
+    visitCampaign('?utm_source=google&utm_campaign=lj_oem_exact'),
+    'google',
+  );
+  assert.equal(
+    visitCampaign('?utm_source=other&utm_medium=cpc&utm_campaign=lj_oem_exact'),
+    'other',
+  );
   assert.equal(visitCampaign('?utm_source=someone%40example.com'), '');
   assert.equal(visitCampaign('?gclid=test123'), '');
 });
@@ -110,7 +128,7 @@ await test('Google action opt-in, saved receipts, safe retries and distinct outb
     saveConsent('both', true, true);
     await Promise.all([success(), success()]);
     await success();
-    assert.equal(layer.length, 1);
+    assert.equal(layer.length, 2);
     const id = layer[0].transaction_id;
     assert.match(id, /^lj_[a-f0-9]{32}$/);
     assert.deepEqual(layer[0], {
@@ -118,17 +136,30 @@ await test('Google action opt-in, saved receipts, safe retries and distinct outb
       inquiry_type: 'wholesale',
       transaction_id: id,
     });
+    assert.equal(
+      Object.prototype.toString.call(layer[1]),
+      '[object Arguments]',
+    );
+    assert.deepEqual(Array.from(layer[1]), [
+      'event',
+      quoteEvent,
+      {
+        send_to: 'G-53FBQR02YH',
+        transaction_id: id,
+        inquiry_type: 'wholesale',
+      },
+    ]);
     assert.equal(session.size, 1);
     const reloaded =
       await import('../components/clarity-events.ts?test=reload');
     await reloaded.trackSavedInquiry(receipt, 'Grosir');
-    assert.equal(layer.length, 1, 'same tab reload');
+    assert.equal(layer.length, 2, 'same tab reload');
     click();
     trackOutbound(
       new URL('https://admin.loongjump.com/distributor/apply?token=secret'),
       null,
     );
-    assert.deepEqual(layer.slice(1), [
+    assert.deepEqual(layer.slice(2), [
       { event: 'lj_whatsapp_click', inquiry_type: null, transaction_id: null },
       {
         event: 'lj_distributor_click',
@@ -144,9 +175,27 @@ await test('Google action opt-in, saved receipts, safe retries and distinct outb
       trackSavedInquiry('LJ-20300501-123456789ABC', 'OEM & Custom');
     await oem();
     await oem();
-    assert.equal(layer.length, 4);
-    assert.equal(layer.at(-1).inquiry_type, 'oem');
-    assert.notEqual(layer.at(-1).transaction_id, id);
+    assert.equal(layer.length, 6);
+    assert.equal(layer.at(-2).inquiry_type, 'oem');
+    assert.notEqual(layer.at(-2).transaction_id, id);
+    assert.deepEqual(Array.from(layer.at(-1)), [
+      'event',
+      quoteEvent,
+      {
+        send_to: 'G-53FBQR02YH',
+        transaction_id: layer.at(-2).transaction_id,
+        inquiry_type: 'oem',
+      },
+    ]);
+    page.href = 'http://localhost:3296/';
+    await trackSavedInquiry('LJ-20300501-123456789ABD', 'Grosir');
+    assert.equal(
+      layer.length,
+      7,
+      'no production GA4 command on preview origins',
+    );
+    assert.equal(layer.at(-1).event, 'lj_inquiry_saved');
+    page.href = base;
     assert.doesNotMatch(
       JSON.stringify(layer),
       /LJ-|6212345|secret|confidential|token|wa\.me|gclid/,
@@ -161,7 +210,7 @@ await test('Google action opt-in, saved receipts, safe retries and distinct outb
     host.dataLayer = layer;
     saveConsent('no', false);
     click();
-    assert.equal(layer.length, 4);
+    assert.equal(layer.length, 7);
   } finally {
     for (const [key, descriptor] of previous) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);

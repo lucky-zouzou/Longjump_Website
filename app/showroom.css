@@ -770,7 +770,7 @@ body:has(
   flex: none;
   accent-color: #104c39;
 }
-.wholesale-inquiry .inquiry-submit {
+.wholesale-inquiry .lead-request-submit {
   border-radius: 4px;
 }
 
@@ -1253,7 +1253,7 @@ body:has(
     padding: 11px;
     font-size: 13px;
   }
-  .wholesale-inquiry .inquiry-submit {
+  .wholesale-inquiry .lead-request-submit {
     min-height: 46px;
   }
 }
@@ -1379,7 +1379,7 @@ body:has(
   .wholesale-inquiry .inquiry-description {
     margin-top: 5px;
   }
-  .wholesale-inquiry .inquiry-submit {
+  .wholesale-inquiry .lead-request-submit {
     padding-block: 10px;
   }
 }

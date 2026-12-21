@@ -80,7 +80,7 @@ try {
     await page.getByRole('radio', { name: 'OEM & Custom' }).check();
     await page.getByLabel('Target waktu').fill('Desember');
     await assertDialog('.inquiry-dialog', width, height);
-    await page.locator('.inquiry-submit').scrollIntoViewIfNeeded();
+    await page.locator('.lead-request-submit').scrollIntoViewIfNeeded();
     const close = await geometry('.inquiry-dialog > [data-slot=dialog-close]');
     assert(close.y >= 0 && close.y + close.height <= height, `${name}: close button lost after scrolling`);
     await page.locator('.inquiry-dialog > [data-slot=dialog-close]').click();

@@ -968,8 +968,10 @@ export function InquiryDialog({
                   </a>
                 </span>
               </label>
+              {/* The legacy GTM click selector counted attempts as quotes.
+                  Only a saved receipt may report a quote. */}
               <button
-                className="button button-primary inquiry-submit"
+                className="button button-primary lead-request-submit"
                 type="submit"
                 disabled={
                   submitting || !guard.ready || (isOem && references.busy)
