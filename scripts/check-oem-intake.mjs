@@ -143,7 +143,7 @@ try {
     name: 'Test buyer',
     city: 'Bandung',
     country: 'Indonesia',
-    buyerType: '',
+    buyerType: 'Brand OEM',
     company: '',
     items: [],
     quantity: '120',
@@ -177,6 +177,7 @@ try {
     { oemImages: [...oemImages, oemImages[0]] },
     { topic: 'Grosir', oem: undefined },
     { consent: false },
+    { buyerType: 'Unknown value' },
     { oemImages: [{ base64: 'a'.repeat(245764) }] },
   ]) {
     assert.equal((await post({ ...input, ...change })).status, 400);
@@ -216,7 +217,9 @@ try {
     .get();
   assert.doesNotMatch(row.payload, /base64|turnstileToken|sensitive-name/i);
   assert.equal(JSON.parse(row.payload).oem.budgetIdr, '150000');
+  assert.equal(JSON.parse(row.payload).buyerType, 'Brand OEM');
   const sent = syncEnvelope(row, 'local').details;
+  assert.equal(sent.buyerType, 'Brand OEM');
   assert.match(sent.note, /Rp150.000/);
   assert.match(sent.note, /Gambar referensi: 3/);
   assert.equal(sent.quantity, '120');
@@ -240,6 +243,7 @@ try {
   const report = await (await view('leads/report?id=' + row.id)).text();
   assert.equal((report.match(/data:image\/jpeg;base64,/g) || []).length, 3);
   assert.match(report, /Desain sendiri/);
+  assert.match(report, /Brand OEM/);
   const feedback = {
     consent: true,
     publicConsent: false,

@@ -51,7 +51,10 @@ try {
             status: 403,
             json: { error: 'Silakan verifikasi lagi.' },
           })
-        : route.fulfill({ status: 201, json: { reference: 'LOCAL-RECEIPT' } });
+        : route.fulfill({
+            status: 201,
+            json: { reference: 'LJ-20300501-123456789ABC' },
+          });
     }
     if (u.pathname === '/api/public/analytics') {
       internal.push(req.postDataJSON());
@@ -101,7 +104,7 @@ try {
     'privacy control clears the mobile inquiry bar',
   );
   await preference.click();
-  await banner.getByText('Izinkan keduanya').click();
+  await banner.getByText('Izinkan semua').click();
   await p.setViewportSize({ width: 1440, height: 800 });
   await p.waitForFunction(() => window.measurementCalls?.length > 0);
   assert.equal(tags.length, 1);
@@ -134,6 +137,12 @@ try {
     await p.locator('.inquiry-consent input').check();
     await p.locator('.inquiry-submit').click();
     await p.getByText('Silakan verifikasi lagi.').first().waitFor();
+    assert.equal(
+      await p.evaluate(() =>
+        window.dataLayer.some((e) => e.event === 'lj_inquiry_saved'),
+      ),
+      false,
+    );
     await p.locator('.inquiry-submit').click();
     await p.locator('.receipt-number').waitFor();
     assert.equal(inquiries.length, 2);
@@ -155,8 +164,30 @@ try {
     );
     assert.doesNotMatch(
       JSON.stringify(events),
-      /0812|Local QA|Bandung|bordir|LOCAL-RECEIPT/,
+      /0812|Local QA|Bandung|bordir|LJ-20300501/,
     );
+    await p.waitForFunction(() =>
+      window.dataLayer.some((e) => e.event === 'lj_inquiry_saved'),
+    );
+    const actions = await p.evaluate(() =>
+      window.dataLayer.filter((e) => e.event === 'lj_inquiry_saved'),
+    );
+    assert.equal(actions.length, 1);
+    assert.equal(actions[0].inquiry_type, 'oem');
+    assert.match(actions[0].transaction_id, /^lj_[a-f0-9]{32}$/);
+    assert.doesNotMatch(
+      JSON.stringify(actions),
+      /Local QA|Bandung|bordir|LJ-20300501/,
+    );
+    await p.evaluate(() => {
+      window.open = () => null;
+    });
+    await p.locator('.inquiry-success a').click();
+    assert.deepEqual(await p.evaluate(() => window.dataLayer.at(-1)), {
+      event: 'lj_whatsapp_click',
+      inquiry_type: null,
+      transaction_id: null,
+    });
   }
   await p.keyboard.press('Escape');
   await p.locator('.inquiry-dialog').waitFor({ state: 'hidden' });
@@ -188,7 +219,7 @@ try {
   assert.equal(tags.length, n);
   await p.goto('/?email=private%40example.test');
   await preference.click();
-  await banner.getByText('Izinkan keduanya').click();
+  await banner.getByText('Izinkan semua').click();
   await preference.waitFor();
   assert.equal(tags.length, n);
   await p.addInitScript(() =>

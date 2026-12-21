@@ -90,7 +90,7 @@ const inquiryUrl = moduleUrl(inquirySource);
 const oemUrl = moduleUrl(await readFile(new URL('../lib/oem-brief.ts', import.meta.url), 'utf8'));
 const validationSource = (await readFile(new URL('../lib/lead-validation.ts', import.meta.url), 'utf8'))
   .replace("'./site-content'", JSON.stringify(contentUrl)).replace("'./inquiry'", JSON.stringify(inquiryUrl)).replace("'./oem-brief'", JSON.stringify(oemUrl));
-const { validateLead, requestKeyPattern, isValidContact } = await import(moduleUrl(validationSource));
+const { buyerTypeLabels, validateLead, requestKeyPattern, isValidContact } = await import(moduleUrl(validationSource));
 const { normalizeWhatsApp } = await import(inquiryUrl);
 for (const input of ['0812 3456 7890', '6281234567890', '+62 (812) 3456-7890', '81234567890']) assert.equal(normalizeWhatsApp(input), '+6281234567890');
 assert.equal(normalizeWhatsApp('+60 12-345 6789'), '+60123456789');
@@ -100,6 +100,17 @@ const quick = { requestKey: '11111111-1111-4111-8111-111111111111', topic: 'Gros
 const validated = validateLead(quick);
 assert.equal(validated.details.contact, '+6281234567890');
 assert.equal(validated.details.company, '');
+assert.equal(validated.details.buyerType, '');
+assert.deepEqual(validateLead({ ...quick, buyerType: undefined }), validated);
+assert.equal(buyerTypeLabels['Butik / toko'], 'Toko fisik');
+assert.equal(buyerTypeLabels['Reseller / online shop'], 'Reseller online');
+for (const buyerType of ['Butik / toko', 'Reseller / online shop', 'Distributor', 'Brand OEM', 'Brand / perusahaan', 'Lainnya']) {
+  const details = validateLead({ ...quick, buyerType }).details;
+  assert.equal(details.buyerType, buyerType);
+  assert.equal(validateLead({ ...quick, buyerType, topic: 'OEM & Custom', note: 'Tas dengan logo toko' }).details.buyerType, buyerType);
+}
+for (const buyerType of [null, [], 'toString', 'not an option'])
+  assert.throws(() => validateLead({ ...quick, buyerType }));
 assert.deepEqual(validated.details.items, []);
 assert.deepEqual(validateLead({ ...quick, contact: '+6281234567890' }), validated);
 for (const field of ['name', 'contact', 'city']) assert.throws(() => validateLead({ ...quick, [field]: '' }));
@@ -121,6 +132,7 @@ assert.match(pending.key, requestKeyPattern);
 assert.equal(pendingInquiry(pending, { ...quick, analyticsSession: '' }).key, pending.key);
 assert.equal(pendingInquiry(pending, { ...quick, analyticsSession: 'new' }).key, pending.key);
 assert.notEqual(pendingInquiry(pending, { ...quick, city: 'Semarang' }).key, pending.key);
+assert.notEqual(pendingInquiry(pending, { ...quick, buyerType: 'Butik / toko' }).key, pending.key);
 assert.notEqual(pendingInquiry(null, quick).key, pending.key);
 assert.equal(isValidContact('WhatsApp', normalizeWhatsApp('0812-3456-7890')), true);
 assert.equal(isValidContact('WhatsApp', '1-2--(3)'), false);

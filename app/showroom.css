@@ -697,26 +697,41 @@ body:has(
   .analytics-consent {
   display: none;
 }
-.wholesale-inquiry .lead-fulfillment {
+.wholesale-inquiry .lead-options {
   min-width: 0;
   padding: 0;
   border: 0;
 }
-.lead-fulfillment legend {
+.lead-options legend {
   font-size: 14px;
   color: var(--foreground);
   margin-bottom: 7px;
 }
-.lead-fulfillment legend span {
+.lead-options legend span {
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.lead-fulfillment > div {
+.lead-options > div {
   display: grid;
-  grid-template-columns: 1fr 1.35fr;
   gap: 8px;
 }
-.lead-fulfillment button {
+.lead-fulfillment > div {
+  grid-template-columns: 1fr 1.35fr;
+}
+.lead-buyer-type {
+  grid-column: 1 / -1;
+}
+.lead-buyer-type > div {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.lead-buyer-type button {
+  overflow-wrap: anywhere;
+}
+.lead-options button:focus-visible {
+  outline-offset: 2px;
+}
+.lead-options button {
   min-height: 42px;
   background: transparent;
   color: #345348;
@@ -726,7 +741,7 @@ body:has(
   line-height: 1.3;
   padding: 6px;
 }
-.lead-fulfillment button[aria-pressed='true'] {
+.lead-options button[aria-pressed='true'] {
   background: #edf3ee;
   color: #104c39;
   border: 1px solid #104c39;
@@ -1279,7 +1294,7 @@ body:has(
   .wholesale-inquiry .lead-essential-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .lead-fulfillment button {
+  .lead-options button {
     font-size: 12px;
   }
 }

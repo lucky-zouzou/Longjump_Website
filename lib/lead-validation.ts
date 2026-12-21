@@ -43,13 +43,17 @@ export type SavedLead = {
     items: (InquiryItem & { name: string })[];
   };
 };
-export const buyerTypes = [
-  'Butik / toko',
-  'Reseller / online shop',
-  'Distributor',
-  'Brand / perusahaan',
-  'Lainnya',
-];
+// Keep the stored keys stable for older clients, exports and follow-up reports.
+// A company is not necessarily an OEM buyer, so keep that selection distinct.
+export const buyerTypeLabels: Readonly<Record<string, string>> = {
+  'Butik / toko': 'Toko fisik',
+  'Reseller / online shop': 'Reseller online',
+  Distributor: 'Distributor',
+  'Brand OEM': 'Brand OEM',
+  'Brand / perusahaan': 'Perusahaan',
+  Lainnya: 'Lainnya',
+};
+export const buyerTypes = Object.keys(buyerTypeLabels);
 export const requestKeyPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -100,7 +104,7 @@ export function validateLead(
       : rawContact;
   if (!isValidContact(value.contactType, contact))
     throw new Error('Masukkan email atau nomor WhatsApp yang valid.');
-  const buyerType = field('buyerType', 50);
+  const buyerType = value.buyerType === undefined ? '' : field('buyerType', 50);
   if (buyerType && !buyerTypes.includes(buyerType))
     throw new Error('Pilih jenis usaha yang tersedia.');
   const quantity = field('quantity', 7);

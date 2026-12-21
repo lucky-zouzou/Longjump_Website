@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { OemFields } from './oem-fields';
 import { useFormGuard } from './form-guard';
-import { trackInquiry } from './clarity-events';
+import { trackInquiry, trackSavedInquiry } from './clarity-events';
 import { OemReferences, useOemReferences } from './oem-references';
 import { formatOemBrief, parseOemBrief, type OemBrief } from '@/lib/oem-brief';
 import { ArrowUpRight, CheckCircle2, Minus, Plus, X } from 'lucide-react';
@@ -33,7 +33,11 @@ import {
   normalizeQuantityInput,
   type InquiryItem,
 } from '@/lib/inquiry';
-import { buyerTypes, isValidContact } from '@/lib/lead-validation';
+import {
+  buyerTypeLabels,
+  buyerTypes,
+  isValidContact,
+} from '@/lib/lead-validation';
 import { pendingInquiry, type PendingInquiry } from '@/lib/browser-request';
 import { responsiveImage } from '@/lib/images';
 
@@ -161,7 +165,7 @@ export function InquiryDialog({
   const message = [
     name.trim() && `Nama kontak: ${name.trim()}`,
     normalizedContact && `${contactType}: ${normalizedContact}`,
-    buyerType && `Jenis usaha: ${buyerType}`,
+    buyerType && `Jenis usaha: ${buyerTypeLabels[buyerType]}`,
     country && `Negara: ${country}`,
     ...(settings?.extraFields || []).map((f) =>
       customFields[f.id] ? `${f.label}: ${customFields[f.id]}` : '',
@@ -370,6 +374,7 @@ export function InquiryDialog({
       )
         throw new Error('Missing receipt');
       setReceipt({ reference: result.reference, message });
+      void trackSavedInquiry(result.reference, topic);
       trackInquiry('success', topic);
       setShowMessage(false);
     } catch {
@@ -587,6 +592,29 @@ export function InquiryDialog({
                         : 'Katalog dan penawaran akan ditindaklanjuti melalui email.'}
                   </p>
                 </div>
+                <fieldset
+                  id="lead-buyer-type"
+                  className="lead-options lead-buyer-type"
+                >
+                  <legend>
+                    Jenis usaha <span>(opsional)</span>
+                  </legend>
+                  <div>
+                    {buyerTypes.map((value) => (
+                      <button
+                        type="button"
+                        key={value}
+                        aria-pressed={buyerType === value}
+                        onClick={() => {
+                          setStatus('');
+                          setBuyerType(buyerType === value ? '' : value);
+                        }}
+                      >
+                        {buyerTypeLabels[value]}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
                 <label htmlFor="lead-name">
                   Nama kontak <span>*</span>
                   <Input
@@ -619,7 +647,7 @@ export function InquiryDialog({
                 </label>
               </div>
               {topic === 'Grosir' && onDeliveryChange && (
-                <fieldset className="lead-fulfillment">
+                <fieldset className="lead-options lead-fulfillment">
                   <legend>
                     Penerimaan pesanan <span>(opsional)</span>
                   </legend>
@@ -825,23 +853,6 @@ export function InquiryDialog({
                         autoComplete="organization"
                         maxLength={120}
                       />
-                    </label>
-                    <label htmlFor="lead-buyer-type">
-                      Jenis usaha <span>(opsional)</span>
-                      <select
-                        id="lead-buyer-type"
-                        value={buyerType}
-                        onChange={(e) => setBuyerType(e.target.value)}
-                      >
-                        <option value="">Pilih jenis usaha</option>
-                        {buyerTypes.map((value) => (
-                          <option key={value} value={value}>
-                            {value === 'Butik / toko'
-                              ? 'Toko fisik / butik'
-                              : value}
-                          </option>
-                        ))}
-                      </select>
                     </label>
                     {!isOem && !selectedItems.length && (
                       <label htmlFor="lead-quantity">

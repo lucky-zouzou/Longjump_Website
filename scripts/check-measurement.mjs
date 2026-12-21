@@ -12,10 +12,163 @@ import {
   saveConsent,
   syncClarity,
   trackInquiry,
+  trackOutbound,
+  trackSavedInquiry,
+  visitCampaign,
 } from '../components/clarity-events.ts';
 
 const base = 'https://loongjump.com/';
 const project = 'qapreview01';
+
+await test('only identify the two tagged paid landing pages in the first-party report', () => {
+  const baseQuery = '?utm_source=google&utm_medium=cpc&utm_campaign=';
+  for (const name of ['grosir', 'oem']) {
+    const search = baseQuery + 'lj_' + name + '_exact&gclid=test123';
+    assert.equal(visitCampaign(search), 'google.' + name + '_exact');
+    assert.ok(permittedPage(base + search, 'https://www.google.com/', true, true));
+  }
+  assert.equal(visitCampaign(baseQuery + 'another-campaign'), 'google');
+  assert.equal(visitCampaign('?utm_source=google&utm_campaign=lj_oem_exact'), 'google');
+  assert.equal(visitCampaign('?utm_source=other&utm_medium=cpc&utm_campaign=lj_oem_exact'), 'other');
+  assert.equal(visitCampaign('?utm_source=someone%40example.com'), '');
+  assert.equal(visitCampaign('?gclid=test123'), '');
+});
+
+await test('Google action opt-in, saved receipts, safe retries and distinct outbound clicks', async () => {
+  const previous = new Map();
+  const values = new Map();
+  const session = new Map();
+  const storage = (items) => ({
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => items.set(key, value),
+  });
+  const page = new URL(base);
+  const browser = {};
+  const layer = [];
+  const host = { dataLayer: layer };
+  const mocks = {
+    window: host,
+    navigator: browser,
+    document: { referrer: 'https://www.google.com/' },
+    location: page,
+    localStorage: storage(values),
+    sessionStorage: storage(session),
+  };
+  const receipt = 'LJ-20300501-ABCDEF123456';
+  const success = () => trackSavedInquiry(receipt, 'Grosir');
+  const wa = new URL('https://wa.me/6212345?text=confidential');
+  const click = () => trackOutbound(wa, '6212345');
+  try {
+    for (const [key, value] of Object.entries(mocks)) {
+      previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+      Object.defineProperty(globalThis, key, { value, configurable: true });
+    }
+    await success();
+    values.set(consentKey, 'yes');
+    values.set(clarityKey, 'yes');
+    await success();
+    click();
+    saveConsent('internal', true);
+    await success();
+    click();
+    saveConsent('both', true, true);
+    browser.globalPrivacyControl = true;
+    await success();
+    click();
+    browser.globalPrivacyControl = false;
+    browser.doNotTrack = '1';
+    await success();
+    browser.doNotTrack = '0';
+    for (const path of [
+      'manage/',
+      '?email=secret',
+      '?gad_source=token',
+      '#access',
+    ]) {
+      page.href = base + path;
+      await success();
+      click();
+    }
+    page.href = base + '?gad_source=1&gad_campaignid=123&gclid=abc#koleksi';
+    assert.equal(
+      permittedPage(page.href, '', true),
+      false,
+      'Clarity mask stays strict',
+    );
+    await trackSavedInquiry('untrusted@example.test', 'Grosir');
+    await trackSavedInquiry(receipt, 'private text');
+    trackOutbound(
+      new URL('https://admin.loongjump.com/distributor'),
+      '6212345',
+    );
+    trackOutbound(new URL('https://wa.me/7299999'), '6212345');
+    const delayed = success();
+    saveConsent('no', true);
+    await delayed;
+    assert.deepEqual(layer, []);
+    assert.equal(session.size, 0);
+    saveConsent('both', true, true);
+    await Promise.all([success(), success()]);
+    await success();
+    assert.equal(layer.length, 1);
+    const id = layer[0].transaction_id;
+    assert.match(id, /^lj_[a-f0-9]{32}$/);
+    assert.deepEqual(layer[0], {
+      event: 'lj_inquiry_saved',
+      inquiry_type: 'wholesale',
+      transaction_id: id,
+    });
+    assert.equal(session.size, 1);
+    const reloaded =
+      await import('../components/clarity-events.ts?test=reload');
+    await reloaded.trackSavedInquiry(receipt, 'Grosir');
+    assert.equal(layer.length, 1, 'same tab reload');
+    click();
+    trackOutbound(
+      new URL('https://admin.loongjump.com/distributor/apply?token=secret'),
+      null,
+    );
+    assert.deepEqual(layer.slice(1), [
+      { event: 'lj_whatsapp_click', inquiry_type: null, transaction_id: null },
+      {
+        event: 'lj_distributor_click',
+        inquiry_type: null,
+        transaction_id: null,
+      },
+    ]);
+    saveConsent('internal', false, true);
+    sessionStorage.getItem = sessionStorage.setItem = () => {
+      throw Error('storage blocked');
+    };
+    const oem = () =>
+      trackSavedInquiry('LJ-20300501-123456789ABC', 'OEM & Custom');
+    await oem();
+    await oem();
+    assert.equal(layer.length, 4);
+    assert.equal(layer.at(-1).inquiry_type, 'oem');
+    assert.notEqual(layer.at(-1).transaction_id, id);
+    assert.doesNotMatch(
+      JSON.stringify(layer),
+      /LJ-|6212345|secret|confidential|token|wa\.me|gclid/,
+    );
+    host.dataLayer = {
+      push() {
+        throw Error('broken tag');
+      },
+    };
+    await trackSavedInquiry('LJ-20300501-FFFFFFFFFFFF', 'Grosir');
+    click();
+    host.dataLayer = layer;
+    saveConsent('no', false);
+    click();
+    assert.equal(layer.length, 4);
+  } finally {
+    for (const [key, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  }
+});
 
 await test('public deployment variables, private key isolation and URL mask delay', () => {
   const source = readFileSync(

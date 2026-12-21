@@ -16,6 +16,9 @@ declare global {
 
 export const consentKey = 'lj.analytics.consent';
 export const clarityKey = 'lj.analytics.clarity.v1';
+// Neither a previously saved Clarity opt-in nor the form's contact permission
+// authorises new Google measurement events.
+const googleActionsKey = 'lj.analytics.google.actions.v1';
 
 export function browserOptOut() {
   return (
@@ -40,11 +43,19 @@ export function readConsent(withClarity: boolean): Choice | 'browser' | null {
   }
 }
 
-export function saveConsent(choice: Choice, withClarity: boolean): Choice {
+export function saveConsent(
+  choice: Choice,
+  withClarity: boolean,
+  googleActions = false,
+): Choice {
   try {
-    if (withClarity || choice === 'no')
+    // Revoke first so a failed save cannot accidentally grant new permissions.
+    localStorage.setItem(googleActionsKey, 'no');
+    if (withClarity || choice === 'no' || localStorage.getItem(clarityKey))
       localStorage.setItem(clarityKey, choice === 'both' ? 'yes' : 'no');
     localStorage.setItem(consentKey, choice === 'no' ? 'no' : 'yes');
+    if (googleActions && choice !== 'no')
+      localStorage.setItem(googleActionsKey, 'yes');
   } catch {
     return 'no';
   }
@@ -90,7 +101,20 @@ const adKeys = new Set([
   'utm_content',
 ]);
 
-function recordableUrl(url: URL, maskedAdUrls: boolean) {
+// Keep the existing first-touch source for other visitors. Only distinguish
+// the two owned campaign labels; never copy arbitrary terms or click IDs.
+export function visitCampaign(search: string) {
+  const params = new URLSearchParams(search);
+  const source = params.get('utm_source') || '';
+  if (source === 'google' && params.get('utm_medium') === 'cpc') {
+    const name = params.get('utm_campaign');
+    if (name === 'lj_grosir_exact') return 'google.grosir_exact';
+    if (name === 'lj_oem_exact') return 'google.oem_exact';
+  }
+  return /^[a-z][a-z0-9._-]{0,79}$/i.test(source) ? source : '';
+}
+
+function recordableUrl(url: URL, maskedAdUrls: boolean, google = false) {
   if (
     url.username ||
     url.password ||
@@ -108,7 +132,10 @@ function recordableUrl(url: URL, maskedAdUrls: boolean) {
       .every((pair) => {
         const [key, value, extra] = pair.split('=');
         return (
-          adKeys.has(key) &&
+          (adKeys.has(key) ||
+            (google &&
+              (key === 'gad_source' || key === 'gad_campaignid') &&
+              /^\d{1,24}$/.test(value))) &&
           extra === undefined &&
           !!value &&
           /^[a-z0-9._~-]{1,256}$/i.test(value)
@@ -121,14 +148,18 @@ export function permittedPage(
   href: string,
   referrer: string,
   maskedAdUrls: boolean,
+  google = false,
 ) {
   try {
     const page = new URL(href);
-    if (!isStorefront(page.pathname) || !recordableUrl(page, maskedAdUrls))
+    if (
+      !isStorefront(page.pathname) ||
+      !recordableUrl(page, maskedAdUrls, google)
+    )
       return false;
     if (!referrer) return true;
     const ref = new URL(referrer);
-    if (!recordableUrl(ref, maskedAdUrls)) return false;
+    if (!recordableUrl(ref, maskedAdUrls, google)) return false;
     return page.origin === ref.origin
       ? isStorefront(ref.pathname)
       : ref.pathname === '/';
@@ -225,4 +256,103 @@ export function trackInquiry(stage: Stage, topic: 'OEM & Custom' | 'Grosir') {
     'event',
     'inquiry_' + (topic === 'Grosir' ? 'wholesale' : 'oem') + '_' + stage,
   );
+}
+
+// Google events are independent of the Clarity SDK. Only publish a fixed
+// event vocabulary on public pages, never a form field, receipt or link URL.
+function googleActionsAllowed() {
+  return (
+    readConsent(false) === 'internal' &&
+    localStorage.getItem(googleActionsKey) === 'yes' &&
+    permittedPage(location.href, document.referrer, true, true)
+  );
+}
+
+type GoogleAction =
+  | {
+      event: 'lj_inquiry_saved';
+      transaction_id: string;
+      inquiry_type: 'wholesale' | 'oem';
+    }
+  | {
+      event: 'lj_whatsapp_click' | 'lj_distributor_click';
+      transaction_id: null;
+      inquiry_type: null;
+    };
+
+function pushAction(action: GoogleAction) {
+  const host = window as Window & { dataLayer?: GoogleAction[] };
+  // GTM's head bootstrap owns this queue. Do not install a second tag.
+  if (!host.dataLayer || !googleActionsAllowed()) return false;
+  host.dataLayer.push(action);
+  return true;
+}
+
+const recorded = new Set<string>();
+
+export async function trackSavedInquiry(
+  reference: string,
+  topic: 'OEM & Custom' | 'Grosir',
+) {
+  try {
+    if (
+      typeof reference !== 'string' ||
+      !/^LJ-\d{8}-[0-9A-F]{12}$/.test(reference) ||
+      (topic !== 'Grosir' && topic !== 'OEM & Custom') ||
+      !googleActionsAllowed()
+    )
+      return;
+    // The API returns the same receipt after a lost response / idempotent
+    // retry. Derive a stable, opaque conversion key from that receipt alone.
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode('lj_inquiry_saved:' + reference),
+    );
+    const id =
+      'lj_' +
+      Array.from(new Uint8Array(digest, 0, 16), (b) =>
+        b.toString(16).padStart(2, '0'),
+      ).join('');
+    const key = 'lj.analytics.sent.' + id;
+    if (recorded.has(id)) return;
+    try {
+      if (sessionStorage.getItem(key)) return;
+    } catch {
+      // In-memory deduplication still works if session storage is unavailable.
+    }
+    // Recheck permission in pushAction in case it changed during hashing.
+    if (
+      !pushAction({
+        event: 'lj_inquiry_saved',
+        transaction_id: id,
+        inquiry_type: topic === 'Grosir' ? 'wholesale' : 'oem',
+      })
+    )
+      return;
+    recorded.add(id);
+    sessionStorage.setItem(key, '1');
+  } catch {
+    // Storage, Web Crypto and a third-party script must never affect a receipt.
+  }
+}
+
+export function trackOutbound(
+  link: Pick<HTMLAnchorElement, 'origin' | 'pathname'>,
+  whatsappNumber: string | null,
+) {
+  try {
+    const event =
+      link.origin === 'https://wa.me' &&
+      whatsappNumber &&
+      link.pathname === '/' + whatsappNumber
+        ? 'lj_whatsapp_click'
+        : link.origin === 'https://admin.loongjump.com' &&
+            /^\/distributor\/apply\/?$/.test(link.pathname)
+          ? 'lj_distributor_click'
+          : null;
+    // Clear the preceding GTM variables on the next same-page click.
+    if (event) pushAction({ event, transaction_id: null, inquiry_type: null });
+  } catch {
+    // Always allow the original link to work.
+  }
 }

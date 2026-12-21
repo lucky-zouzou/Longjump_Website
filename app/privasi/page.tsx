@@ -81,12 +81,12 @@ export default function PrivacyPage() {
         formulir. Data kunjungan disimpan hingga 180 hari dan wilayah yang tidak
         tersedia ditandai belum diketahui. Anda dapat mengubah persetujuan
         melalui “Preferensi privasi” di bagian bawah situs. Preferensi Do Not
-        Track dan Global Privacy Control menonaktifkan statistik internal dan
-        Microsoft Clarity.
+        Track dan Global Privacy Control menonaktifkan statistik internal,
+        Microsoft Clarity, serta pengukuran permintaan dan klik di bawah ini.
       </p>
       <h2>Peta klik & rekaman sesi</h2>
       <p>
-        Jika tersedia dan Anda mengizinkan keduanya, kami menggunakan{' '}
+        Jika tersedia dan Anda memilih “Izinkan semua”, kami menggunakan{' '}
         <a
           href="https://privacy.microsoft.com/id-id/privacystatement"
           rel="noreferrer"
@@ -101,18 +101,25 @@ export default function PrivacyPage() {
       </p>
       <p>
         Pilih “Hanya internal” untuk mengizinkan statistik situs tanpa rekaman
-        Clarity atau “Tolak” untuk menolak keduanya. Anda tetap dapat mengajukan
-        penawaran. Untuk menarik izin yang sudah diberikan, buka “Preferensi
-        privasi” di bagian bawah halaman dan pilih kembali.
+        Clarity dan tanpa pengukuran permintaan atau klik melalui Google. Pilih
+        “Tolak” untuk menolak ketiganya. Anda tetap dapat mengajukan penawaran.
+        Untuk mengubah pilihan, buka “Preferensi privasi” di bagian bawah
+        halaman.
       </p>
       <h2>Pengukuran iklan</h2>
       <p>
-        Situs ini menggunakan Google Tag Manager untuk mengelola tag pengukuran
-        iklan dan kunjungan. Data yang dikirim ke layanan pihak ketiga
-        bergantung pada tag yang diaktifkan oleh pengelola. Preferensi statistik
-        di situs ini mengatur statistik internal dan Microsoft Clarity. Google
-        Tag Manager dikelola secara terpisah. Informasi penggunaan data oleh
-        Google tersedia dalam{' '}
+        Jika Anda memilih “Izinkan semua”, kami mencatat melalui Google Tag
+        Manager saat permintaan tersimpan (grosir atau OEM) dan saat tautan
+        WhatsApp atau pendaftaran distributor diklik. Kami menggunakan kode yang
+        dibuat dari nomor permintaan untuk mencegah penghitungan ganda. Penanda
+        ini disimpan selama sesi tab. Peristiwa ini tidak menyertakan nomor
+        permintaan asli, kontak, isi pesan, atau gambar Anda.
+      </p>
+      <p>
+        Tag Google lainnya untuk iklan dan kunjungan dikelola terpisah melalui
+        Google Tag Manager. Data yang dikirim bergantung pada tag yang
+        diaktifkan oleh pengelola. Informasi penggunaan data oleh Google
+        tersedia dalam{' '}
         <a href="https://policies.google.com/privacy">
           Kebijakan Privasi Google
         </a>

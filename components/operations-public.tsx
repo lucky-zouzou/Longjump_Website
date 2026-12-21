@@ -15,6 +15,8 @@ import {
   readConsent,
   saveConsent,
   syncClarity,
+  trackOutbound,
+  visitCampaign,
 } from './clarity-events';
 import { browserRequestId } from '@/lib/browser-request';
 
@@ -101,6 +103,19 @@ export function AnalyticsConsent({
   /* oxlint-enable react/react-compiler */
   const collecting =
     storefront && (consent === 'internal' || consent === 'both');
+  // Covers server-rendered links and both portal links in the inquiry dialog.
+  // Read the destination before a prefilled WhatsApp message is constructed.
+  useEffect(() => {
+    if (!collecting) return;
+    function onClick(event: MouseEvent) {
+      if (!event.isTrusted || !(event.target instanceof Element)) return;
+      const link = event.target.closest('a');
+      if (link instanceof HTMLAnchorElement)
+        trackOutbound(link, siteConfig.whatsappNumber);
+    }
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [collecting]);
   useEffect(() => {
     if (!collecting || browserOptOut()) return;
     let session = getAnalyticsSession();
@@ -119,14 +134,13 @@ export function AnalyticsConsent({
     try {
       referrer = new URL(document.referrer).origin;
     } catch {}
-    const source = new URLSearchParams(location.search).get('utm_source') || '';
     const payload = {
       consent: true,
       session,
       id,
       path: pathname,
       referrer,
-      campaign: /^[a-z][a-z0-9._-]{0,79}$/i.test(source) ? source : '',
+      campaign: visitCampaign(location.search),
     };
     const send = (engaged = false) =>
       fetch('/api/public/analytics', {
@@ -142,8 +156,12 @@ export function AnalyticsConsent({
     return () => clearTimeout(timer);
   }, [collecting, pathname]);
 
-  function choose(value: 'no' | 'internal' | 'both') {
-    const saved = saveConsent(value, withClarity);
+  function choose(value: 'no' | 'internal' | 'all') {
+    const saved = saveConsent(
+      value === 'all' ? (withClarity ? 'both' : 'internal') : value,
+      withClarity,
+      value === 'all',
+    );
     syncClarity(projectId, saved === 'both', maskedAdUrls);
     if (saved === 'no') {
       try {
@@ -162,15 +180,13 @@ export function AnalyticsConsent({
     );
   }
   return consent === null || editing ? (
-    <aside
-      className="analytics-consent"
-      data-clarity-enabled={withClarity || undefined}
-      aria-label="Pilihan statistik"
-    >
+    <aside className="analytics-consent" aria-label="Pilihan statistik">
       <p>
-        {withClarity
-          ? 'Boleh kami memakai statistik internal dan Microsoft Clarity (cookie, peta klik, dan rekaman sesi dengan isian disamarkan)?'
-          : 'Izinkan statistik kunjungan internal tanpa menyimpan IP lengkap atau isi formulir?'}{' '}
+        Izinkan statistik internal, pengukuran permintaan dan klik melalui
+        Google
+        {withClarity &&
+          ', serta Microsoft Clarity (cookie, peta klik, dan rekaman sesi dengan isian disamarkan)'}
+        ?{' '}
         <Link href="/privasi" prefetch={false}>
           Privasi & pengukuran iklan Google
         </Link>
@@ -179,16 +195,11 @@ export function AnalyticsConsent({
         <button type="button" onClick={() => choose('no')}>
           Tolak
         </button>
-        {withClarity && (
-          <button type="button" onClick={() => choose('internal')}>
-            Hanya internal
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => choose(withClarity ? 'both' : 'internal')}
-        >
-          {withClarity ? 'Izinkan keduanya' : 'Izinkan statistik'}
+        <button type="button" onClick={() => choose('internal')}>
+          Hanya internal
+        </button>
+        <button type="button" onClick={() => choose('all')}>
+          Izinkan semua
         </button>
       </div>
     </aside>

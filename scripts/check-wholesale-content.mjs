@@ -81,6 +81,8 @@ try {
     if (capture) await shot('home-' + width);
     await click('.atelier-primary');
     await on('.inquiry-dialog').waitFor();
+    assert.ok(await on('#lead-buyer-type button').isVisible());
+    await check('buyer types ' + width, '#lead-buyer-type');
     await check(
       'inquiry ' + width,
       '.inquiry-dialog [data-slot=dialog-scroll-area]',
@@ -143,6 +145,16 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await visit('/');
   await click('.atelier-primary');
+  const selectedType = page.locator('#lead-buyer-type button[aria-pressed="true"]');
+  const selectType = (name) =>
+    on('#lead-buyer-type').getByRole('button', { name, exact: true }).click();
+  assert.equal(await selectedType.count(), 0);
+  await selectType('Toko fisik');
+  await selectType('Reseller online');
+  assert.deepEqual(await selectedType.allTextContents(), ['Reseller online']);
+  await selectType('Reseller online');
+  assert.equal(await selectedType.count(), 0);
+  assert.equal(sent.length, 0);
   await click('.inquiry-submit');
   assert.equal(sent.length, 0);
   await on('#lead-contact').fill('0812 3456 7890');
@@ -155,18 +167,22 @@ try {
     'a completed contact still needs explicit consent',
   );
   const empty = await send();
+  assert.equal(empty.buyerType, '');
   assert.equal(empty.items.length, 0);
   assert.equal(empty.contact, '+6281234567890');
   assert.match(empty.note, /katalog dan harga/);
   await click('.atelier-contact');
+  await selectType('Toko fisik');
   await on('#lead-model').fill('6602 cokelat, 6 pcs');
   await click('.lead-fulfillment button:last-child');
   const restock = await send();
+  assert.equal(restock.buyerType, 'Butik / toko');
   assert.match(restock.note, /6602 cokelat, 6 pcs/);
   assert.match(restock.note, /Pengiriman lokal cepat/);
   assert.doesNotMatch(restock.note, /pesan ulang/);
   await visit('/products/6602-brown-m');
   await click('.guide-restock button');
+  await selectType('Distributor');
   await on('#lead-model').fill('warna cokelat');
   await click('.contact-label-row button');
   await on('#lead-contact').fill('local-qa@example.test');
@@ -177,6 +193,7 @@ try {
   await on('.receipt-number').waitFor();
   const repeat = sent.at(-1);
   assert.equal(repeat.contactType, 'Email');
+  assert.equal(repeat.buyerType, 'Distributor');
   assert.match(repeat.note, /pesan ulang/);
   assert.equal(repeat.items[0].productId, '6602-brown-m');
   await page.keyboard.press('Escape');
@@ -189,9 +206,11 @@ try {
   await page.waitForURL('**/#koleksi');
   await on('.atelier-contact:has-text("Penawaran (1)")').waitFor();
   await click('#oem button');
+  await selectType('Brand OEM');
   await on('#lead-note').fill('Tas untuk butik dengan logo sendiri');
   const oem = await send();
   assert.equal(oem.topic, 'OEM & Custom');
+  assert.equal(oem.buyerType, 'Brand OEM');
   assert.equal(oem.items.length, 0);
   await on('.atelier-contact:has-text("Penawaran (1)")').waitFor();
   for (const n of [2, 3, 1]) {
@@ -206,6 +225,7 @@ try {
   await click('.inquiry-selection summary');
   assert.equal(await page.locator('.selection-row').count(), 3);
   const multi = await send();
+  assert.equal(multi.buyerType, '', 'the previous buyer type must reset after success');
   assert.equal(multi.items.length, 3);
   assert.equal(
     String(
@@ -224,7 +244,9 @@ try {
     }
   }
   await click('.hcp-ctas .hcp-ask');
+  await selectType('Reseller online');
   const promo = await send();
+  assert.equal(promo.buyerType, 'Reseller / online shop');
   for (const phrase of [
     'GY202601',
     '107.540',

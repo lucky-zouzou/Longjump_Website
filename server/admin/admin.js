@@ -11,6 +11,8 @@ import { captureDrafts, restoreDrafts } from './drafts.js';
 import { browserRequestId } from './request-id.js';
 import { noteImageMarkup, renderNoteImages, chooseNoteImages, removeNoteImage, noteImagePayload, resetNoteImages } from './followup-images.js';
 let roles, kinds, statuses, contentStates, labels, tabs, feedbackStates;
+let buyerTypeLabels;
+const buyerTypeLabel = (value) => buyerTypeLabels.get(value) ?? value;
 function refreshLabels() {
   roles = {
     owner: t('所有者'),
@@ -37,6 +39,14 @@ function refreshLabels() {
     published: t('已发布'),
     archived: t('已下架'),
   };
+  buyerTypeLabels = new Map([
+    ['Butik / toko', t('实体门店')],
+    ['Reseller / online shop', t('线上经销商')],
+    ['Distributor', t('分销商')],
+    ['Brand OEM', t('OEM 品牌方')],
+    ['Brand / perusahaan', t('品牌 / 企业')],
+    ['Lainnya', t('其他')],
+  ]);
   labels = {
     unknown: t('未获取'),
     direct: t('直接访问'),
@@ -44,6 +54,8 @@ function refreshLabels() {
     mobile: t('手机'),
     tablet: t('平板'),
     website: t('网站表单'),
+    'campaign:google.grosir_exact': t('Google 女包批发精准组'),
+    'campaign:google.oem_exact': t('Google OEM 精准组'),
     email: t('邮件'),
     whatsapp: 'WhatsApp',
     phone: t('电话'),
@@ -332,7 +344,8 @@ async function leads() {
         t('操作'),
       ],
       d.leads.map((l) => [
-        `<span class="title">${e(l.details.name)}</span><small>${e(l.details.company || l.id)}</small>`,
+        `<span class="title">${e(l.details.name)}</span><small>${e(l.details.company || l.id)}</small>` +
+          (l.details.buyerType ? `<small>${e(buyerTypeLabel(l.details.buyerType))}</small>` : ''),
         leadTopicSummary(l),
         tag(statuses[l.status], l.status === 'new' ? 'warn' : ''),
         e(person(l.assignee)),
@@ -696,6 +709,7 @@ ${e([d.city, labels[l.country] || l.country].filter(Boolean).join(' · '))}
 ${e(l.id)}
 ${e([
   leadTopics()[l.topic] || l.topic,
+  d.buyerType && `${t('客户类型')} · ${buyerTypeLabel(d.buyerType)}`,
   d.quantity && `${t('计划数量')} · ${d.quantity} pcs`,
   d.timeline && `${t('采购时间')} · ${d.timeline}`,
   d.note,
